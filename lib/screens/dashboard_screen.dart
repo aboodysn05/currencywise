@@ -21,7 +21,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    widget.appState.loadRates();
+    // A replaced screen may still be listening during this route's first build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.appState.loadRates();
+    });
   }
 
   @override

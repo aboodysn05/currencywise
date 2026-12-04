@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/expense.dart';
 import '../state/app_state.dart';
+import 'constants.dart';
 
 Future<void> openAddExpense(BuildContext context, AppState state) async {
   final result = await Navigator.pushNamed(context, '/add');
@@ -11,4 +12,21 @@ Future<void> openAddExpense(BuildContext context, AppState state) async {
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Expense added')));
   }
+}
+
+void navigateFromDrawer(
+  BuildContext context,
+  String item,
+  String currentItem,
+  VoidCallback onAddExpense,
+) {
+  final navigator = Navigator.of(context);
+  navigator.pop();
+  if (item == currentItem) return;
+  if (item == 'Add Expense') {
+    onAddExpense();
+    return;
+  }
+  final route = drawerRoutes[item];
+  if (route != null) navigator.pushReplacementNamed(route);
 }

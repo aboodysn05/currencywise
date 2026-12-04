@@ -5,6 +5,7 @@ import '../models/expense.dart';
 import '../models/user_profile.dart';
 import '../services/rates_service.dart';
 import '../utils/constants.dart';
+import '../utils/currency_converter.dart';
 
 enum RatesStatus { loading, success, error }
 
@@ -27,7 +28,7 @@ class AppState extends ChangeNotifier {
     : _ratesService = ratesService ?? RatesService();
 
   final RatesService _ratesService;
-  final userProfile = const UserProfile(
+  UserProfile userProfile = const UserProfile(
     name: 'Abdullah',
     homeCurrency: 'JOD',
     monthlyBudget: 500,
@@ -37,6 +38,66 @@ class AppState extends ChangeNotifier {
   ExchangeRates? rates;
   bool _requestInProgress = false;
   bool _disposed = false;
+
+  bool get canChangeHomeCurrency => rates != null;
+
+  void updateProfile(UserProfile newProfile) {
+    if (newProfile.homeCurrency != userProfile.homeCurrency) {
+      final loadedRates = rates;
+      if (loadedRates == null) {
+        throw Exception(
+          'Load exchange rates before changing the home currency.',
+        );
+      }
+      final values = loadedRates.rates;
+      final homeRate = values[newProfile.homeCurrency];
+      if (homeRate == null || homeRate <= 0 || !homeRate.isFinite) {
+        throw Exception(
+          'Exchange rates are unavailable for the new home currency.',
+        );
+      }
+      final recalculated = <Expense>[];
+      // Prepare every replacement first, so a missing rate changes nothing.
+      for (final expense in expenses) {
+        final sourceRate = values[expense.currency];
+        if (sourceRate == null || sourceRate <= 0 || !sourceRate.isFinite) {
+          throw Exception(
+            'Exchange rates are unavailable for ${expense.currency}.',
+          );
+        }
+        final converted = convert(
+          expense.amount,
+          expense.currency,
+          newProfile.homeCurrency,
+          values,
+        );
+        if (!converted.isFinite) {
+          throw Exception('The converted amount is too large.');
+        }
+        recalculated.add(
+          Expense(
+            id: expense.id,
+            title: expense.title,
+            amount: expense.amount,
+            currency: expense.currency,
+            category: expense.category,
+            date: expense.date,
+            rateUsed: homeRate / sourceRate,
+            convertedAmount: converted,
+          ),
+        );
+      }
+      expenses.clear();
+      expenses.addAll(recalculated);
+    }
+    userProfile = newProfile;
+    notifyListeners();
+  }
+
+  void clearExpenses() {
+    expenses.clear();
+    notifyListeners();
+  }
 
   void addExpense(Expense expense) {
     expenses.add(expense);

@@ -53,11 +53,6 @@ const progressDuration = Duration(milliseconds: 800);
 const ratesTimeout = Duration(seconds: 10);
 const currencyCodes = ['JOD', 'USD', 'EUR', 'GBP', 'TRY', 'SAR', 'AED'];
 
-void showComingSoon(BuildContext context) {
-  ScaffoldMessenger.of(context)
-      .showSnackBar(const SnackBar(content: Text('Coming soon')));
-}
-
 // Shared text styles keep widget code short and the design consistent.
 class AppTextStyles {
   static const title = TextStyle(
@@ -125,4 +120,13 @@ const categoryIcons = <String, IconData>{
   'Bills': Icons.receipt_long_outlined,
   'Travel': Icons.flight_outlined,
   'Other': Icons.category_outlined,
+};
+
+const appVersion = '1.0';
+const drawerRoutes = {
+  'Dashboard': '/',
+  'Expense List': '/expenses',
+  'Currency Converter': '/converter',
+  'Budget Settings': '/settings',
+  'About': '/about',
 };

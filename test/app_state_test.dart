@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:currencywise/models/expense.dart';
+import 'package:currencywise/models/exchange_rates.dart';
+import 'package:currencywise/models/user_profile.dart';
 import 'package:currencywise/state/app_state.dart';
 import 'package:currencywise/utils/date_format.dart';
 
@@ -86,5 +88,91 @@ void main() {
   test('date formatter pads the day and uses month names', () {
     expect(formatDate(DateTime(2026, 12, 4)), '04 Dec 2026');
     expect(formatDate(DateTime(2025, 1, 15)), '15 Jan 2025');
+  });
+  test('changing home currency recalculates from original amounts', () {
+    state.rates = ExchangeRates(
+      baseCode: 'USD',
+      rates: {'USD': 1, 'JOD': 0.709, 'EUR': 0.85, 'GBP': 0.75, 'SAR': 3.75},
+      lastUpdated: DateTime.now(),
+    );
+    final originals = state.expenses.toList();
+    state.updateProfile(
+      const UserProfile(
+        name: 'Abdullah',
+        homeCurrency: 'USD',
+        monthlyBudget: 800,
+      ),
+    );
+    for (int i = 0; i < originals.length; i++) {
+      final original = originals[i];
+      final updated = state.expenses[i];
+      expect(
+        updated.convertedAmount,
+        closeTo(
+          original.amount / state.rates!.rates[original.currency]!,
+          0.000000001,
+        ),
+      );
+      expect(
+        updated.rateUsed,
+        closeTo(1 / state.rates!.rates[original.currency]!, 0.000000001),
+      );
+      expect(updated.id, original.id);
+      expect(updated.currency, original.currency);
+      expect(updated.amount, original.amount);
+    }
+    // Changing back still starts from the original amount, not the USD total.
+    state.updateProfile(
+      const UserProfile(
+        name: 'Abdullah',
+        homeCurrency: 'JOD',
+        monthlyBudget: 500,
+      ),
+    );
+    expect(
+      state.expenses.first.convertedAmount,
+      closeTo(100 * 0.709, 0.000000001),
+    );
+  });
+  test('name and budget changes preserve expense objects without rates', () {
+    final original = state.expenses.toList();
+    state.updateProfile(
+      const UserProfile(name: 'Omar', homeCurrency: 'JOD', monthlyBudget: 1000),
+    );
+    expect(state.userProfile.name, 'Omar');
+    expect(state.percentSpent, closeTo(41.28, 0.000001));
+    for (int i = 0; i < original.length; i++) {
+      expect(state.expenses[i], same(original[i]));
+    }
+  });
+  test('missing rates leave both profile and expenses unchanged', () {
+    final original = state.expenses.toList();
+    final profile = state.userProfile;
+    const changed = UserProfile(
+      name: 'Omar',
+      homeCurrency: 'USD',
+      monthlyBudget: 800,
+    );
+    expect(state.canChangeHomeCurrency, isFalse);
+    expect(() => state.updateProfile(changed), throwsException);
+    expect(state.userProfile, same(profile));
+    state.rates = ExchangeRates(
+      baseCode: 'USD',
+      rates: {'USD': 1, 'JOD': 0.709},
+      lastUpdated: DateTime.now(),
+    );
+    expect(state.canChangeHomeCurrency, isTrue);
+    // USD and JOD expenses can convert, but the later EUR expense cannot.
+    expect(() => state.updateProfile(changed), throwsException);
+    expect(state.userProfile, same(profile));
+    expect(state.expenses, original);
+  });
+  test('clearExpenses empties the list and notifies listeners', () {
+    int notifications = 0;
+    state.addListener(() => notifications++);
+    state.clearExpenses();
+    expect(state.expenses, isEmpty);
+    expect(state.totalSpent, 0);
+    expect(notifications, 1);
   });
 }

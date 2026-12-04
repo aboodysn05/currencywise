@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'screens/dashboard_screen.dart';
+import 'screens/converter_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/about_screen.dart';
 import 'screens/add_expense_screen.dart';
 import 'screens/expense_list_screen.dart';
 import 'screens/expense_details_screen.dart';
@@ -67,6 +70,9 @@ class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
       initialRoute: '/',
       routes: {
         '/': (context) => DashboardScreen(appState: appState),
+        '/converter': (context) => ConverterScreen(appState: appState),
+        '/settings': (context) => SettingsScreen(appState: appState),
+        '/about': (context) => AboutScreen(appState: appState),
         '/add': (context) => AddExpenseScreen(appState: appState),
         '/expenses': (context) => ExpenseListScreen(appState: appState),
         '/details': (context) => ExpenseDetailsScreen(

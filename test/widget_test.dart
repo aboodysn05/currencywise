@@ -20,9 +20,7 @@ class FakeRatesService extends RatesService {
 }
 
 void main() {
-  testWidgets('Dashboard shows greeting, totals and placeholder actions', (
-    tester,
-  ) async {
+  testWidgets('Dashboard shows greeting, totals and drawer', (tester) async {
     final service = FakeRatesService();
     final state = AppState(ratesService: service);
     addTearDown(state.dispose);
@@ -39,9 +37,9 @@ void main() {
 
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Currency Converter'));
+    await tester.tap(find.text('Dashboard'));
     await tester.pumpAndSettle();
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('Hello, Abdullah'), findsOneWidget);
 
     service.fail = true;
     await state.loadRates();

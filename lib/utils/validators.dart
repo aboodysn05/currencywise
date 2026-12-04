@@ -1,4 +1,29 @@
 class Validators {
+  static String? name(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.length < 2 || text.length > 30) return 'Please enter your name.';
+    return null;
+  }
+
+  static bool _isPositiveNumber(String? value) {
+    final text = value?.trim() ?? '';
+    final number = double.tryParse(text);
+    return RegExp(r'^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$').hasMatch(text) &&
+        number != null &&
+        number.isFinite &&
+        number > 0;
+  }
+
+  static String? budget(String? value) {
+    if (!_isPositiveNumber(value)) return 'Budget must be greater than 0.';
+    return null;
+  }
+
+  static String? converterAmount(String? value) {
+    if (!_isPositiveNumber(value)) return 'Enter an amount greater than 0.';
+    return null;
+  }
+
   static String? title(String? value) {
     final text = value?.trim() ?? '';
     if (text.length < 2 || text.length > 40) {

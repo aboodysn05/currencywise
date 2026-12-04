@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/user_profile.dart';
 import '../utils/constants.dart';
+import '../utils/navigation.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({
@@ -59,22 +60,12 @@ class AppDrawer extends StatelessWidget {
                 ),
                 leading: Icon(item.value),
                 title: Text(item.key),
-                onTap: () {
-                  Navigator.pop(context);
-                  if (item.key == 'Add Expense') {
-                    onAddExpense();
-                  } else if (item.key == 'Expense List') {
-                    if (currentItem != 'Expense List') {
-                      Navigator.pushReplacementNamed(context, '/expenses');
-                    }
-                  } else if (item.key == 'Dashboard') {
-                    if (currentItem != 'Dashboard') {
-                      Navigator.pushReplacementNamed(context, '/');
-                    }
-                  } else {
-                    showComingSoon(context);
-                  }
-                },
+                onTap: () => navigateFromDrawer(
+                  context,
+                  item.key,
+                  currentItem,
+                  onAddExpense,
+                ),
               ),
           ],
         ),

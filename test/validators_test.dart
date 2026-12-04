@@ -57,4 +57,37 @@ void main() {
     expect(Validators.date(now), isNull);
     expect(Validators.date(DateTime(now.year, now.month, now.day - 1)), isNull);
   });
+  test('name trims spaces and requires 2 to 30 characters', () {
+    for (final value in [null, '', ' ', 'A', List.filled(31, 'a').join()]) {
+      expect(Validators.name(value), 'Please enter your name.');
+    }
+    expect(Validators.name(' Abdullah '), isNull);
+    expect(Validators.name(List.filled(30, 'a').join()), isNull);
+  });
+  test(
+    'budget and converter amount require finite positive decimal numbers',
+    () {
+      for (final value in [
+        null,
+        '',
+        ' ',
+        'abc',
+        '-1',
+        '0',
+        'NaN',
+        'Infinity',
+        '1e3',
+      ]) {
+        expect(Validators.budget(value), 'Budget must be greater than 0.');
+        expect(
+          Validators.converterAmount(value),
+          'Enter an amount greater than 0.',
+        );
+      }
+      for (final value in ['1', ' 500.50 ', '.25', '1000001']) {
+        expect(Validators.budget(value), isNull);
+        expect(Validators.converterAmount(value), isNull);
+      }
+    },
+  );
 }
