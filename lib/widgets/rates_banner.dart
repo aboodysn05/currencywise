@@ -30,12 +30,15 @@ class RatesBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final loading = status == RatesStatus.loading;
     final failed = status == RatesStatus.error;
-    String message = 'Loading exchange rates...';
+    String message = rates == null
+        ? 'Loading exchange rates...'
+        : 'Loading exchange rates... (using older rates)';
     if (failed) {
       message = "Couldn't load rates. Check your connection.";
       if (rates != null) message += ' (using older rates)';
     } else if (!loading && rates != null) {
       message = 'Rates updated ${_updatedTime(context, rates!.lastUpdated)}';
+      if (status == RatesStatus.stale) message += ' (using older rates)';
     }
     return Container(
       padding: const EdgeInsets.all(AppSizes.smallGap),

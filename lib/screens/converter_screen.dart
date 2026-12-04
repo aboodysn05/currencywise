@@ -41,7 +41,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
   Widget _ratesAndResult() {
     final state = widget.appState;
     final rates = state.rates;
-    if (state.ratesStatus == RatesStatus.loading) {
+    if (state.ratesStatus == RatesStatus.loading && rates == null) {
       return const Row(
         children: [
           SizedBox(
@@ -68,31 +68,41 @@ class _ConverterScreenState extends State<ConverterScreen> {
         (rates.rates[_from] ?? 0) > 0 && (rates.rates[_to] ?? 0) > 0;
     final time = MaterialLocalizations.of(context)
         .formatTimeOfDay(TimeOfDay.fromDateTime(rates.lastUpdated));
-    final older = state.ratesStatus == RatesStatus.error
+    final older = state.ratesStatus != RatesStatus.success
         ? ' (older rates)'
         : '';
     String result = 'Enter an amount to convert.';
     String? rateLine;
-    if (hasRates) {
-      final rate = convert(1, _from, _to, rates.rates);
-      rateLine = '1 $_from = ${rate.toStringAsFixed(3)} $_to';
-      if (Validators.converterAmount(_amountController.text) == null) {
-        final value = convert(
-          double.parse(_amountController.text.trim()),
-          _from,
-          _to,
-          rates.rates,
-        );
-        result = value.isFinite
-            ? '${value.toStringAsFixed(2)} $_to'
-            : 'The converted amount is too large.';
+    try {
+      if (hasRates) {
+        final rate = convert(1, _from, _to, rates.rates);
+        rateLine = '1 $_from = ${rate.toStringAsFixed(3)} $_to';
+        if (Validators.converterAmount(_amountController.text) == null) {
+          final value = convert(
+            double.parse(_amountController.text.trim()),
+            _from,
+            _to,
+            rates.rates,
+          );
+          result = value.isFinite
+              ? '${value.toStringAsFixed(2)} $_to'
+              : 'The converted amount is too large.';
+        }
+      } else {
+        result = 'Exchange rates unavailable for these currencies.';
       }
-    } else {
-      result = 'Exchange rates unavailable for these currencies.';
+    } on ArgumentError {
+      result = 'Exchange rates unavailable for this amount.';
+      rateLine = null;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (state.ratesStatus == RatesStatus.loading)
+          const Padding(
+            padding: EdgeInsets.only(bottom: AppSizes.space),
+            child: Text('Loading exchange rates...'),
+          ),
         Card(
           color: AppColors.primaryContainer,
           child: Padding(
@@ -115,7 +125,9 @@ class _ConverterScreenState extends State<ConverterScreen> {
           style: AppTextStyles.label,
         ),
         TextButton(
-          onPressed: state.loadRates,
+          onPressed: state.ratesStatus == RatesStatus.loading
+              ? null
+              : state.loadRates,
           child: Text(
             state.ratesStatus == RatesStatus.error ? 'Retry' : 'Refresh rates',
           ),

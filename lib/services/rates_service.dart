@@ -7,17 +7,25 @@ import '../models/exchange_rates.dart';
 import '../utils/constants.dart';
 
 class RatesService {
+  RatesService({this.client, this.timeout = ratesTimeout});
+  final http.Client? client;
+  final Duration timeout;
+
   Future<ExchangeRates> fetchRates(String base) async {
     final uri = Uri.https('open.er-api.com', '/v6/latest/$base');
     late http.Response response;
+    final requestClient = client ?? http.Client();
     try {
-      response = await http.get(uri).timeout(ratesTimeout);
+      response = await requestClient.get(uri).timeout(timeout);
     } on TimeoutException {
       throw Exception('The exchange rates request timed out. Please retry.');
     } on http.ClientException {
       throw Exception('No connection. Check your internet connection.');
     } catch (_) {
       throw Exception('Could not connect to the exchange rates service.');
+    } finally {
+      // Close owned connections even when the timeout wins the race.
+      if (client == null) requestClient.close();
     }
 
     if (response.statusCode != 200) {

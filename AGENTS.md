@@ -3,7 +3,7 @@
 University project (Mobile Application Development). A Flutter/Dart app that tracks expenses in multiple currencies, converts them to the home currency (JOD) using a REST API, and compares spending with a monthly budget. I must be able to explain every line in a viva, so keep the code simple.
 
 ## Rules
-- Use only Flutter's built-in widgets and the `http` package. No state-management packages.
+- Use only Flutter's built-in widgets, the `http` package and `shared_preferences`. No other packages and no state-management packages.
 - State: one `AppState extends ChangeNotifier`, used with `ListenableBuilder`.
 - Keep the folder structure: lib/models, lib/services, lib/state, lib/screens, lib/widgets, lib/utils.
 - Use StatelessWidget for display-only components and StatefulWidget only when a screen needs its own changing state.

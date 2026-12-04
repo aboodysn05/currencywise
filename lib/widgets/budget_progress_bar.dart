@@ -35,7 +35,8 @@ class BudgetProgressBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppSizes.radius),
               color: status.color,
               backgroundColor: AppColors.budgetTrack,
-              semanticsLabel: 'Monthly budget used',
+              semanticsLabel:
+                  'Budget ${percent.toStringAsFixed(0)} percent spent, ${status.label.toLowerCase()}',
             );
           },
         ),

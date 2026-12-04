@@ -22,9 +22,17 @@ class CategoryFilterChips extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: AppSizes.space),
               child: ChoiceChip(
-                label: Text(category ?? 'All'),
+                label: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: AppSizes.padding),
+                  child: Text(category ?? 'All'),
+                ),
                 selected: selectedCategory == category,
                 selectedColor: AppColors.primaryContainer,
+                backgroundColor: AppColors.surface,
+                labelStyle: const TextStyle(color: AppColors.text),
+                showCheckmark: true,
+                checkmarkColor: AppColors.primary,
+                visualDensity: VisualDensity.standard,
                 materialTapTargetSize: MaterialTapTargetSize.padded,
                 onSelected: (_) => onSelected(category),
               ),

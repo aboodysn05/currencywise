@@ -33,14 +33,25 @@ class ExchangeRates {
       rates[entry.key] = value.toDouble();
     }
 
-    return ExchangeRates(
-      baseCode: base,
-      rates: rates,
-      // The API supplies seconds; Dart expects milliseconds.
-      lastUpdated: DateTime.fromMillisecondsSinceEpoch(
-        timestamp * 1000,
-        isUtc: true,
-      ).toLocal(),
-    );
+    DateTime updated = DateTime.fromMillisecondsSinceEpoch(
+      timestamp * 1000,
+      isUtc: true,
+    ).toLocal();
+    if (json.containsKey('saved_updated_at')) {
+      final stored = json['saved_updated_at'];
+      final parsed = stored is String ? DateTime.tryParse(stored) : null;
+      if (parsed == null) {
+        throw const FormatException('Invalid saved rates date.');
+      }
+      updated = parsed.toLocal();
+    }
+    return ExchangeRates(baseCode: base, rates: rates, lastUpdated: updated);
   }
+
+  Map<String, dynamic> toJson() => {
+    'result': 'success', 'base_code': baseCode, 'rates': rates,
+    'time_last_update_unix': lastUpdated.millisecondsSinceEpoch ~/ 1000,
+    // Keep milliseconds when round-tripping local data.
+    'saved_updated_at': lastUpdated.toIso8601String(),
+  };
 }

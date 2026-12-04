@@ -30,10 +30,12 @@ class CategorySpendingRow extends StatelessWidget {
               color: AppColors.primaryContainer,
               borderRadius: BorderRadius.circular(AppSizes.compactRadius),
             ),
-            child: Icon(
-              categoryIcons[category] ?? Icons.category_outlined,
-              color: AppColors.primary,
-              size: AppSizes.categoryIcon,
+            child: ExcludeSemantics(
+              child: Icon(
+                categoryIcons[category] ?? Icons.category_outlined,
+                color: AppColors.primary,
+                size: AppSizes.categoryIcon,
+              ),
             ),
           ),
           const SizedBox(width: AppSizes.iconGap),

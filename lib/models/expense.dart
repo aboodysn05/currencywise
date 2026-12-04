@@ -1,3 +1,5 @@
+import '../utils/json_values.dart';
+
 class Expense {
   const Expense({
     required this.id,
@@ -18,4 +20,30 @@ class Expense {
   final DateTime date;
   final double rateUsed;
   final double convertedAmount;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'amount': amount,
+    'currency': currency,
+    'category': category,
+    'date': date.toIso8601String(),
+    'rateUsed': rateUsed,
+    'convertedAmount': convertedAmount,
+  };
+
+  factory Expense.fromJson(Map<String, dynamic> json) {
+    final date = DateTime.tryParse(jsonText(json, 'date'));
+    if (date == null) throw const FormatException('Invalid expense date.');
+    return Expense(
+      id: jsonText(json, 'id'),
+      title: jsonText(json, 'title'),
+      amount: jsonNumber(json, 'amount'),
+      currency: jsonText(json, 'currency'),
+      category: jsonText(json, 'category'),
+      date: date,
+      rateUsed: jsonNumber(json, 'rateUsed'),
+      convertedAmount: jsonNumber(json, 'convertedAmount', allowZero: true),
+    );
+  }
 }

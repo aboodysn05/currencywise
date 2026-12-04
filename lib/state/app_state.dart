@@ -4,10 +4,11 @@ import '../models/exchange_rates.dart';
 import '../models/expense.dart';
 import '../models/user_profile.dart';
 import '../services/rates_service.dart';
+import '../services/storage_service.dart';
 import '../utils/constants.dart';
 import '../utils/currency_converter.dart';
 
-enum RatesStatus { loading, success, error }
+enum RatesStatus { loading, success, error, stale }
 
 class BudgetStatus {
   const BudgetStatus(this.label, this.color);
@@ -24,18 +25,93 @@ class RemovedExpense {
 }
 
 class AppState extends ChangeNotifier {
-  AppState({RatesService? ratesService})
-    : _ratesService = ratesService ?? RatesService();
+  AppState({
+    RatesService? ratesService,
+    this.storageService,
+    UserProfile? initialProfile,
+    List<Expense>? initialExpenses,
+    ExchangeRates? initialRates,
+    bool seedSamples = seedSampleData,
+  }) : _ratesService = ratesService ?? RatesService(),
+       userProfile =
+           initialProfile ??
+           const UserProfile(
+             name: 'Abdullah',
+             homeCurrency: 'JOD',
+             monthlyBudget: 500,
+           ),
+       expenses = List<Expense>.from(
+         initialExpenses ?? (seedSamples ? _sampleExpenses() : <Expense>[]),
+       ),
+       rates = initialRates,
+       ratesStatus = initialRates == null
+           ? RatesStatus.loading
+           : RatesStatus.stale;
+
+  static Future<AppState> load(
+    StorageService storage, {
+    RatesService? ratesService,
+    bool seedSamples = seedSampleData,
+  }) async {
+    final hasData = await storage.hasStoredData();
+    final profile = await storage.loadProfile();
+    final savedExpenses = await storage.loadExpenses();
+    final savedRates = await storage.loadRates();
+    final state = AppState(
+      storageService: storage,
+      ratesService: ratesService,
+      initialProfile: profile,
+      // A corrupt profile means the currency of saved totals is unknown.
+      initialExpenses: hasData
+          ? (profile == null ? [] : savedExpenses ?? [])
+          : null,
+      initialRates: savedRates,
+      seedSamples: !hasData && seedSamples,
+    );
+    await state.save();
+    return state;
+  }
 
   final RatesService _ratesService;
-  UserProfile userProfile = const UserProfile(
-    name: 'Abdullah',
-    homeCurrency: 'JOD',
-    monthlyBudget: 500,
-  );
-  final List<Expense> expenses = _sampleExpenses();
-  RatesStatus ratesStatus = RatesStatus.loading;
+  final StorageService? storageService;
+  UserProfile userProfile;
+  final List<Expense> expenses;
+  RatesStatus ratesStatus;
   ExchangeRates? rates;
+  String? storageError;
+  Future<void> _pendingSave = Future<void>.value();
+
+  Future<void> get pendingSave => _pendingSave;
+
+  Future<void> save() {
+    final storage = storageService;
+    if (storage == null) return _pendingSave;
+    final savedProfile = userProfile;
+    final savedExpenses = List<Expense>.from(expenses);
+    final savedRates = rates;
+    // Queue writes in order: a slow older save must not overwrite a deletion.
+    _pendingSave = _pendingSave.then((_) async {
+      bool success;
+      try {
+        success = await storage.saveAll(
+          savedProfile,
+          savedExpenses,
+          savedRates,
+        );
+      } catch (_) {
+        success = false;
+      }
+      final error = success
+          ? null
+          : 'Changes could not be saved on this device.';
+      if (!_disposed && storageError != error) {
+        storageError = error;
+        notifyListeners();
+      }
+    });
+    return _pendingSave;
+  }
+
   bool _requestInProgress = false;
   bool _disposed = false;
 
@@ -82,7 +158,12 @@ class AppState extends ChangeNotifier {
             currency: expense.currency,
             category: expense.category,
             date: expense.date,
-            rateUsed: homeRate / sourceRate,
+            rateUsed: convert(
+              1,
+              expense.currency,
+              newProfile.homeCurrency,
+              values,
+            ),
             convertedAmount: converted,
           ),
         );
@@ -91,16 +172,19 @@ class AppState extends ChangeNotifier {
       expenses.addAll(recalculated);
     }
     userProfile = newProfile;
+    save();
     notifyListeners();
   }
 
   void clearExpenses() {
     expenses.clear();
+    save();
     notifyListeners();
   }
 
   void addExpense(Expense expense) {
     expenses.add(expense);
+    save();
     notifyListeners();
   }
 
@@ -108,6 +192,7 @@ class AppState extends ChangeNotifier {
     final index = expenses.indexWhere((expense) => expense.id == id);
     if (index == -1) return null;
     final expense = expenses.removeAt(index);
+    save();
     notifyListeners();
     return RemovedExpense(expense, index);
   }
@@ -116,6 +201,7 @@ class AppState extends ChangeNotifier {
     // Avoid duplicate IDs if an Undo callback is accidentally repeated.
     if (expenses.any((item) => item.id == expense.id)) return;
     expenses.insert(index.clamp(0, expenses.length), expense);
+    save();
     notifyListeners();
   }
 
@@ -171,6 +257,7 @@ class AppState extends ChangeNotifier {
       if (_disposed) return;
       rates = updatedRates;
       ratesStatus = RatesStatus.success;
+      await save();
     } catch (_) {
       if (_disposed) return;
       // Keep the previous rates available when a refresh fails.
@@ -198,9 +285,10 @@ class AppState extends ChangeNotifier {
 
   double get percentSpent {
     if (userProfile.monthlyBudget <= 0) {
-      return totalSpent > 0 ? double.infinity : 0;
+      return 0;
     }
-    return totalSpent / userProfile.monthlyBudget * 100;
+    final percent = totalSpent / userProfile.monthlyBudget * 100;
+    return percent.isFinite ? percent : double.maxFinite;
   }
 
   BudgetStatus get budgetStatus {

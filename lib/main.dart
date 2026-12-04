@@ -8,21 +8,25 @@ import 'screens/add_expense_screen.dart';
 import 'screens/expense_list_screen.dart';
 import 'screens/expense_details_screen.dart';
 import 'state/app_state.dart';
+import 'services/storage_service.dart';
 import 'utils/constants.dart';
 
-void main() {
-  runApp(const CurrencyWiseApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final state = await AppState.load(StorageService());
+  runApp(CurrencyWiseApp(appState: state));
 }
 
 class CurrencyWiseApp extends StatefulWidget {
-  const CurrencyWiseApp({super.key});
+  const CurrencyWiseApp({super.key, required this.appState});
+  final AppState appState;
 
   @override
   State<CurrencyWiseApp> createState() => _CurrencyWiseAppState();
 }
 
 class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
-  final appState = AppState();
+  AppState get appState => widget.appState;
 
   @override
   void dispose() {
@@ -34,9 +38,50 @@ class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'CurrencyWise',
+      builder: (context, child) => ListenableBuilder(
+        listenable: appState,
+        builder: (context, _) => Column(
+          children: [
+            if (appState.storageError != null)
+              Material(
+                color: AppColors.primaryContainer,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSizes.padding),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        appState.storageError!,
+                        style: AppTextStyles.body,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(child: child!),
+          ],
+        ),
+      ),
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        visualDensity: VisualDensity.standard,
+        inputDecorationTheme: const InputDecorationTheme(
+          constraints: BoxConstraints(minHeight: AppSizes.touchTarget),
+          errorMaxLines: 3,
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(AppSizes.touchTarget, AppSizes.touchTarget),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(AppSizes.touchTarget, AppSizes.touchTarget),
+          ),
+        ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.primary,
           primary: AppColors.primary,

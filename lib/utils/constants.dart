@@ -8,9 +8,9 @@ class AppColors {
   static const surface = Colors.white;
   static const budgetTrack = Color(0xFF3D9090);
   static const categoryTrack = Color(0xFFEAF0F0);
-  static const nearLimitText = Color(0xFFFFD491);
-  static const onTrackText = Color(0xFFC8E6C9);
-  static const overBudgetText = Color(0xFFFFCDD2);
+  static const nearLimitText = Color(0xFFFFE0A8);
+  static const onTrackText = Color(0xFFD0F0D0);
+  static const overBudgetText = Color(0xFFFFDDE0);
   static const text = Color(0xFF1B1F23);
   static const secondaryText = Color(0xFF5F6B73);
   static const onTrack = Color(0xFF2E7D32);
@@ -43,6 +43,7 @@ class AppSizes {
   static const spinnerStroke = 2.0;
   static const progressHeight = 8.0;
   static const categoryBarHeight = 4.0;
+  static const expenseListMaxWidth = 700.0;
   static const detailsMaxWidth = 500.0;
   static const formMaxWidth = 560.0;
   static const wideBreakpoint = 700.0;
@@ -130,3 +131,5 @@ const drawerRoutes = {
   'Budget Settings': '/settings',
   'About': '/about',
 };
+
+const seedSampleData = true;

@@ -19,9 +19,11 @@ class ExpenseCategoryIcon extends StatelessWidget {
           color: AppColors.primaryContainer,
           borderRadius: BorderRadius.circular(AppSizes.compactRadius),
         ),
-        child: Icon(
-          categoryIcons[expense.category] ?? Icons.category_outlined,
-          color: AppColors.primary,
+        child: ExcludeSemantics(
+          child: Icon(
+            categoryIcons[expense.category] ?? Icons.category_outlined,
+            color: AppColors.primary,
+          ),
         ),
       ),
     );

@@ -63,9 +63,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   bool get _hasRequiredRates {
     final rates = widget.appState.rates?.rates;
     final home = widget.appState.userProfile.homeCurrency;
-    return rates != null &&
-        (rates[_currency] ?? 0) > 0 &&
-        (rates[home] ?? 0) > 0;
+    if (rates == null) return false;
+    try {
+      convert(1, _currency, home, rates);
+      return true;
+    } on ArgumentError {
+      return false;
+    }
   }
 
   void _save() {
@@ -76,7 +80,17 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     final rates = state.rates!.rates;
     final home = state.userProfile.homeCurrency;
     final amount = double.parse(_amountController.text.trim());
-    final converted = convert(amount, _currency, home, rates);
+    late double converted;
+    try {
+      converted = convert(amount, _currency, home, rates);
+    } on ArgumentError {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Exchange rates unavailable for this amount.'),
+        ),
+      );
+      return;
+    }
     // A timestamp gives each new expense its own ID; also check existing IDs.
     var id = DateTime.now().microsecondsSinceEpoch;
     while (state.expenses.any((expense) => expense.id == id.toString())) {
@@ -121,7 +135,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       return const SizedBox.shrink();
     }
     final amount = double.parse(_amountController.text.trim());
-    final converted = convert(amount, _currency, home, state.rates!.rates);
+    late double converted;
+    try {
+      converted = convert(amount, _currency, home, state.rates!.rates);
+    } on ArgumentError {
+      return const Text('Exchange rates unavailable for this amount.');
+    }
     return Text(
       '≈ ${converted.toStringAsFixed(2)} $home',
       style: AppTextStyles.value.copyWith(color: AppColors.primary),

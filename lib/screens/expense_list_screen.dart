@@ -69,79 +69,87 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
             child: const Icon(Icons.add),
           ),
           body: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(AppSizes.padding),
-                  child: Text(
-                    '${expenses.length} expenses, ${state.totalFor(expenses).toStringAsFixed(2)} $home total',
-                    style: AppTextStyles.value,
-                  ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSizes.expenseListMaxWidth,
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSizes.padding,
-                  ),
-                  child: CategoryFilterChips(
-                    selectedCategory: selectedCategory,
-                    onSelected: (value) =>
-                        setState(() => selectedCategory = value),
-                  ),
-                ),
-                Expanded(
-                  child: expenses.isEmpty
-                      ? EmptyState(
-                          icon: Icons.receipt_long_outlined,
-                          message: 'No expenses yet',
-                          buttonLabel: 'Add expense',
-                          onPressed: () => openAddExpense(context, state),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSizes.padding,
-                            AppSizes.space,
-                            AppSizes.padding,
-                            AppSizes.touchTarget + AppSizes.sectionGap,
-                          ),
-                          itemCount: expenses.length,
-                          itemBuilder: (context, index) {
-                            final expense = expenses[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSizes.space,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(AppSizes.padding),
+                      child: Text(
+                        '${expenses.length} expenses, ${state.totalFor(expenses).toStringAsFixed(2)} $home total',
+                        style: AppTextStyles.value,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSizes.padding,
+                      ),
+                      child: CategoryFilterChips(
+                        selectedCategory: selectedCategory,
+                        onSelected: (value) =>
+                            setState(() => selectedCategory = value),
+                      ),
+                    ),
+                    Expanded(
+                      child: expenses.isEmpty
+                          ? EmptyState(
+                              icon: Icons.receipt_long_outlined,
+                              message: 'No expenses yet',
+                              buttonLabel: 'Add expense',
+                              onPressed: () => openAddExpense(context, state),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSizes.padding,
+                                AppSizes.space,
+                                AppSizes.padding,
+                                AppSizes.touchTarget + AppSizes.sectionGap,
                               ),
-                              child: Dismissible(
-                                key: ValueKey(expense.id),
-                                direction: DismissDirection.endToStart,
-                                background: Container(
-                                  alignment: Alignment.centerRight,
-                                  padding: const EdgeInsets.all(
-                                    AppSizes.padding,
+                              itemCount: expenses.length,
+                              itemBuilder: (context, index) {
+                                final expense = expenses[index];
+                                return Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSizes.space,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.overBudget,
-                                    borderRadius: BorderRadius.circular(
-                                      AppSizes.radius,
+                                  child: Dismissible(
+                                    key: ValueKey(expense.id),
+                                    direction: DismissDirection.endToStart,
+                                    background: Container(
+                                      alignment: Alignment.centerRight,
+                                      padding: const EdgeInsets.all(
+                                        AppSizes.padding,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.overBudget,
+                                        borderRadius: BorderRadius.circular(
+                                          AppSizes.radius,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.delete_outline,
+                                        color: AppColors.surface,
+                                      ),
+                                    ),
+                                    onDismissed: (_) =>
+                                        _deleteExpense(expense.id),
+                                    child: ExpenseTile(
+                                      expense: expense,
+                                      homeCurrency: home,
+                                      onTap: () => _openDetails(expense),
                                     ),
                                   ),
-                                  child: const Icon(
-                                    Icons.delete_outline,
-                                    color: AppColors.surface,
-                                  ),
-                                ),
-                                onDismissed: (_) => _deleteExpense(expense.id),
-                                child: ExpenseTile(
-                                  expense: expense,
-                                  homeCurrency: home,
-                                  onTap: () => _openDetails(expense),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );
