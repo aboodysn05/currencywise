@@ -15,6 +15,13 @@ class BudgetStatus {
   final Color color;
 }
 
+class RemovedExpense {
+  const RemovedExpense(this.expense, this.index);
+
+  final Expense expense;
+  final int index;
+}
+
 class AppState extends ChangeNotifier {
   AppState({RatesService? ratesService})
     : _ratesService = ratesService ?? RatesService();
@@ -34,6 +41,46 @@ class AppState extends ChangeNotifier {
   void addExpense(Expense expense) {
     expenses.add(expense);
     notifyListeners();
+  }
+
+  RemovedExpense? removeExpense(String id) {
+    final index = expenses.indexWhere((expense) => expense.id == id);
+    if (index == -1) return null;
+    final expense = expenses.removeAt(index);
+    notifyListeners();
+    return RemovedExpense(expense, index);
+  }
+
+  void restoreExpense(Expense expense, int index) {
+    // Avoid duplicate IDs if an Undo callback is accidentally repeated.
+    if (expenses.any((item) => item.id == expense.id)) return;
+    expenses.insert(index.clamp(0, expenses.length), expense);
+    notifyListeners();
+  }
+
+  List<Expense> get expensesSortedNewestFirst {
+    final sorted = List<Expense>.from(expenses);
+    sorted.sort((a, b) {
+      final dateOrder = b.date.compareTo(a.date);
+      if (dateOrder != 0) return dateOrder;
+      // Most dates have no time. Put the last-added item first on the same day.
+      return expenses.indexOf(b).compareTo(expenses.indexOf(a));
+    });
+    return sorted;
+  }
+
+  List<Expense> expensesForCategory(String? category) {
+    final sorted = expensesSortedNewestFirst;
+    if (category == null) return sorted;
+    return sorted.where((expense) => expense.category == category).toList();
+  }
+
+  double totalFor(List<Expense> items) {
+    double total = 0;
+    for (final expense in items) {
+      total += expense.convertedAmount;
+    }
+    return total;
   }
 
   List<String> get currencies {

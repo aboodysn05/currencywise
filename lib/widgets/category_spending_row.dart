@@ -16,23 +16,6 @@ class CategorySpendingRow extends StatelessWidget {
   final double total;
   final String currency;
 
-  IconData get categoryIcon {
-    switch (category) {
-      case 'Education':
-        return Icons.school_outlined;
-      case 'Travel':
-        return Icons.flight_outlined;
-      case 'Shopping':
-        return Icons.shopping_bag_outlined;
-      case 'Food':
-        return Icons.restaurant_outlined;
-      case 'Bills':
-        return Icons.receipt_long_outlined;
-      default:
-        return Icons.category_outlined;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final proportion = total > 0 ? (amount / total).clamp(0.0, 1.0) : 0.0;
@@ -48,7 +31,7 @@ class CategorySpendingRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppSizes.compactRadius),
             ),
             child: Icon(
-              categoryIcon,
+              categoryIcons[category] ?? Icons.category_outlined,
               color: AppColors.primary,
               size: AppSizes.categoryIcon,
             ),

@@ -43,6 +43,7 @@ class AppSizes {
   static const spinnerStroke = 2.0;
   static const progressHeight = 8.0;
   static const categoryBarHeight = 4.0;
+  static const detailsMaxWidth = 500.0;
   static const formMaxWidth = 560.0;
   static const wideBreakpoint = 700.0;
   static const maxContentWidth = 1100.0;
@@ -114,3 +115,14 @@ const expenseCategories = [
   'Travel',
   'Other',
 ];
+
+const categoryIcons = <String, IconData>{
+  'Food': Icons.restaurant_outlined,
+  'Shopping': Icons.shopping_bag_outlined,
+  'Transport': Icons.directions_bus_outlined,
+  'Education': Icons.school_outlined,
+  'Entertainment': Icons.movie_outlined,
+  'Bills': Icons.receipt_long_outlined,
+  'Travel': Icons.flight_outlined,
+  'Other': Icons.category_outlined,
+};
