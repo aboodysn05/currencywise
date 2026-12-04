@@ -91,6 +91,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       );
       return;
     }
+    if (!(state.totalFor(state.expenses) + converted).isFinite) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('The expense total is too large to save.'),
+        ),
+      );
+      return;
+    }
     // A timestamp gives each new expense its own ID; also check existing IDs.
     var id = DateTime.now().microsecondsSinceEpoch;
     while (state.expenses.any((expense) => expense.id == id.toString())) {

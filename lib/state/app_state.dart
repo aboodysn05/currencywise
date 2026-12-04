@@ -133,6 +133,7 @@ class AppState extends ChangeNotifier {
         );
       }
       final recalculated = <Expense>[];
+      double recalculatedTotal = 0;
       // Prepare every replacement first, so a missing rate changes nothing.
       for (final expense in expenses) {
         final sourceRate = values[expense.currency];
@@ -147,7 +148,8 @@ class AppState extends ChangeNotifier {
           newProfile.homeCurrency,
           values,
         );
-        if (!converted.isFinite) {
+        recalculatedTotal += converted;
+        if (!converted.isFinite || !recalculatedTotal.isFinite) {
           throw Exception('The converted amount is too large.');
         }
         recalculated.add(
@@ -182,7 +184,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _checkExpenseTotal(Expense expense) {
+    if (!expense.amount.isFinite ||
+        expense.amount <= 0 ||
+        !expense.rateUsed.isFinite ||
+        expense.rateUsed <= 0 ||
+        !expense.convertedAmount.isFinite ||
+        expense.convertedAmount < 0 ||
+        !(totalFor(expenses) + expense.convertedAmount).isFinite) {
+      throw ArgumentError(
+        'The expense or total is outside the supported numeric range.',
+      );
+    }
+  }
+
   void addExpense(Expense expense) {
+    _checkExpenseTotal(expense);
     expenses.add(expense);
     save();
     notifyListeners();
@@ -200,6 +217,7 @@ class AppState extends ChangeNotifier {
   void restoreExpense(Expense expense, int index) {
     // Avoid duplicate IDs if an Undo callback is accidentally repeated.
     if (expenses.any((item) => item.id == expense.id)) return;
+    _checkExpenseTotal(expense);
     expenses.insert(index.clamp(0, expenses.length), expense);
     save();
     notifyListeners();

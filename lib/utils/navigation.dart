@@ -7,7 +7,19 @@ import 'constants.dart';
 Future<void> openAddExpense(BuildContext context, AppState state) async {
   final result = await Navigator.pushNamed(context, '/add');
   if (result is Expense) {
-    state.addExpense(result);
+    try {
+      state.addExpense(result);
+      await state.pendingSave;
+    } on ArgumentError {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('The expense total is too large to save.'),
+          ),
+        );
+      }
+      return;
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Expense added')));

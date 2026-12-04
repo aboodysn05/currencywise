@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:currencywise/services/rates_service.dart';
+import 'package:currencywise/state/app_state.dart';
+import 'package:currencywise/models/expense.dart';
 import 'package:currencywise/utils/currency_converter.dart';
 
 void main() {
@@ -54,5 +56,24 @@ void main() {
       () => convert(1e308, 'USD', 'JOD', {'USD': 1, 'JOD': 1e308}),
       throwsArgumentError,
     );
+  });
+  test('adding an expense cannot overflow the total', () {
+    final state = AppState(seedSamples: false);
+    addTearDown(state.dispose);
+    Expense large(String id) => Expense(
+      id: id,
+      title: 'Large',
+      amount: 1,
+      currency: 'USD',
+      category: 'Other',
+      date: DateTime.now(),
+      rateUsed: 1e308,
+      convertedAmount: 1e308,
+    );
+    state.addExpense(large('1'));
+    expect(() => state.addExpense(large('2')), throwsArgumentError);
+    expect(state.expenses.length, 1);
+    expect(state.totalSpent.isFinite, isTrue);
+    expect(state.percentSpent.isFinite, isTrue);
   });
 }

@@ -46,11 +46,14 @@ class CategorySpendingRow extends StatelessWidget {
                   children: [
                     Expanded(child: Text(category, style: AppTextStyles.body)),
                     const SizedBox(width: AppSizes.space),
-                    Text(
-                      amount.toStringAsFixed(2),
-                      semanticsLabel: '${amount.toStringAsFixed(2)} $currency',
-                      style: AppTextStyles.body.copyWith(
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        amount.toStringAsFixed(2),
+                        semanticsLabel:
+                            '${amount.toStringAsFixed(2)} $currency',
+                        style: AppTextStyles.body.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],

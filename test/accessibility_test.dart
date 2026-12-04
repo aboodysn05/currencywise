@@ -61,7 +61,6 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     tester.view.physicalSize = const Size(412, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -101,5 +100,6 @@ void main() {
       );
     }
     await tester.pumpWidget(const SizedBox.shrink());
+    semantics.dispose();
   });
 }
