@@ -43,6 +43,7 @@ class AppSizes {
   static const spinnerStroke = 2.0;
   static const progressHeight = 8.0;
   static const categoryBarHeight = 4.0;
+  static const formMaxWidth = 560.0;
   static const wideBreakpoint = 700.0;
   static const maxContentWidth = 1100.0;
 }
@@ -101,4 +102,15 @@ const monthNames = [
   'OCT',
   'NOV',
   'DEC',
+];
+
+const expenseCategories = [
+  'Food',
+  'Shopping',
+  'Transport',
+  'Education',
+  'Entertainment',
+  'Bills',
+  'Travel',
+  'Other',
 ];

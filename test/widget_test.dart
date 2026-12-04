@@ -37,10 +37,6 @@ void main() {
     expect(find.textContaining('Near limit'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pump();
-    expect(find.text('Coming soon'), findsOneWidget);
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Currency Converter'));

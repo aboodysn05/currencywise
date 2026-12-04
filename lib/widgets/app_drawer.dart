@@ -7,10 +7,12 @@ class AppDrawer extends StatelessWidget {
   const AppDrawer({
     super.key,
     required this.profile,
+    required this.onAddExpense,
     this.currentItem = 'Dashboard',
   });
 
   final UserProfile profile;
+  final VoidCallback onAddExpense;
   final String currentItem;
 
   String get initials {
@@ -59,7 +61,9 @@ class AppDrawer extends StatelessWidget {
                 title: Text(item.key),
                 onTap: () {
                   Navigator.pop(context);
-                  if (item.key == 'Dashboard') {
+                  if (item.key == 'Add Expense') {
+                    onAddExpense();
+                  } else if (item.key == 'Dashboard') {
                     if (currentItem != 'Dashboard') {
                       Navigator.pushReplacementNamed(context, '/');
                     }

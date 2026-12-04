@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/dashboard_screen.dart';
+import 'screens/add_expense_screen.dart';
 import 'state/app_state.dart';
 import 'utils/constants.dart';
 
@@ -62,7 +63,10 @@ class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
         ),
       ),
       initialRoute: '/',
-      routes: {'/': (context) => DashboardScreen(appState: appState)},
+      routes: {
+        '/': (context) => DashboardScreen(appState: appState),
+        '/add': (context) => AddExpenseScreen(appState: appState),
+      },
     );
   }
 }

@@ -31,6 +31,25 @@ class AppState extends ChangeNotifier {
   bool _requestInProgress = false;
   bool _disposed = false;
 
+  void addExpense(Expense expense) {
+    expenses.add(expense);
+    notifyListeners();
+  }
+
+  List<String> get currencies {
+    final loadedRates = rates;
+    if (loadedRates == null) return List<String>.from(currencyCodes);
+    final result = <String>[];
+    for (final code in currencyCodes) {
+      if (loadedRates.rates.containsKey(code)) result.add(code);
+    }
+    final others = loadedRates.rates.keys.toList()..sort();
+    for (final code in others) {
+      if (!result.contains(code)) result.add(code);
+    }
+    return result;
+  }
+
   Future<void> loadRates() async {
     // Ignore repeated taps while a request is already running.
     if (_requestInProgress || _disposed) return;

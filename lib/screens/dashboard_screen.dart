@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
 import '../utils/constants.dart';
+import '../utils/navigation.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/category_spending_row.dart';
 import '../widgets/rates_banner.dart';
@@ -94,7 +95,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-          drawer: AppDrawer(profile: profile),
+          drawer: AppDrawer(
+            profile: profile,
+            onAddExpense: () => openAddExpense(context, state),
+          ),
           floatingActionButton: FloatingActionButton(
             tooltip: 'Add expense',
             backgroundColor: AppColors.primary,
@@ -103,7 +107,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSizes.fabRadius),
             ),
-            onPressed: () => showComingSoon(context),
+            onPressed: () => openAddExpense(context, state),
             child: const Icon(Icons.add),
           ),
           body: LayoutBuilder(
