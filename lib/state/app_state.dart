@@ -1,0 +1,194 @@
+import 'package:flutter/material.dart';
+
+import '../models/exchange_rates.dart';
+import '../models/expense.dart';
+import '../models/user_profile.dart';
+import '../services/rates_service.dart';
+import '../utils/constants.dart';
+
+enum RatesStatus { loading, success, error }
+
+class BudgetStatus {
+  const BudgetStatus(this.label, this.color);
+
+  final String label;
+  final Color color;
+}
+
+class AppState extends ChangeNotifier {
+  AppState({RatesService? ratesService})
+    : _ratesService = ratesService ?? RatesService();
+
+  final RatesService _ratesService;
+  final userProfile = const UserProfile(
+    name: 'Abdullah',
+    homeCurrency: 'JOD',
+    monthlyBudget: 500,
+  );
+  final List<Expense> expenses = _sampleExpenses();
+  RatesStatus ratesStatus = RatesStatus.loading;
+  ExchangeRates? rates;
+  bool _requestInProgress = false;
+  bool _disposed = false;
+
+  Future<void> loadRates() async {
+    // Ignore repeated taps while a request is already running.
+    if (_requestInProgress || _disposed) return;
+    _requestInProgress = true;
+    ratesStatus = RatesStatus.loading;
+    notifyListeners();
+    try {
+      final updatedRates = await _ratesService.fetchRates(
+        userProfile.homeCurrency,
+      );
+      if (_disposed) return;
+      rates = updatedRates;
+      ratesStatus = RatesStatus.success;
+    } catch (_) {
+      if (_disposed) return;
+      // Keep the previous rates available when a refresh fails.
+      ratesStatus = RatesStatus.error;
+    } finally {
+      _requestInProgress = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  bool _isThisMonth(Expense expense, DateTime now) {
+    return expense.date.year == now.year && expense.date.month == now.month;
+  }
+
+  double get totalSpent {
+    final now = DateTime.now();
+    double total = 0;
+    for (final expense in expenses) {
+      if (_isThisMonth(expense, now)) total += expense.convertedAmount;
+    }
+    return total;
+  }
+
+  double get remaining => userProfile.monthlyBudget - totalSpent;
+
+  double get percentSpent {
+    if (userProfile.monthlyBudget <= 0) {
+      return totalSpent > 0 ? double.infinity : 0;
+    }
+    return totalSpent / userProfile.monthlyBudget * 100;
+  }
+
+  BudgetStatus get budgetStatus {
+    if (percentSpent < 75) {
+      return const BudgetStatus('On track', AppColors.onTrack);
+    }
+    if (percentSpent <= 100) {
+      return const BudgetStatus('Near limit', AppColors.nearLimit);
+    }
+    return const BudgetStatus('Over budget', AppColors.overBudget);
+  }
+
+  Map<String, double> get spentByCategory {
+    final now = DateTime.now();
+    final totals = <String, double>{};
+    for (final expense in expenses) {
+      if (_isThisMonth(expense, now)) {
+        totals[expense.category] =
+            (totals[expense.category] ?? 0) + expense.convertedAmount;
+      }
+    }
+    return totals;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  static List<Expense> _sampleExpenses() {
+    final now = DateTime.now();
+    // Use today's month so the demo stays useful throughout the year.
+    final date = DateTime(now.year, now.month, now.day);
+    return [
+      Expense(
+        id: '1',
+        title: 'Course books',
+        amount: 100,
+        currency: 'USD',
+        category: 'Education',
+        date: date,
+        rateUsed: 0.709,
+        convertedAmount: 70.90,
+      ),
+      Expense(
+        id: '2',
+        title: 'Tuition materials',
+        amount: 49.10,
+        currency: 'JOD',
+        category: 'Education',
+        date: date,
+        rateUsed: 1,
+        convertedAmount: 49.10,
+      ),
+      Expense(
+        id: '3',
+        title: 'Train tickets',
+        amount: 80,
+        currency: 'EUR',
+        category: 'Travel',
+        date: date,
+        rateUsed: 0.80,
+        convertedAmount: 64,
+      ),
+      Expense(
+        id: '4',
+        title: 'Taxi',
+        amount: 16,
+        currency: 'JOD',
+        category: 'Travel',
+        date: date,
+        rateUsed: 1,
+        convertedAmount: 16,
+      ),
+      Expense(
+        id: '5',
+        title: 'Clothes',
+        amount: 60,
+        currency: 'GBP',
+        category: 'Shopping',
+        date: date,
+        rateUsed: 0.90,
+        convertedAmount: 54,
+      ),
+      Expense(
+        id: '6',
+        title: 'Groceries',
+        amount: 200,
+        currency: 'SAR',
+        category: 'Food',
+        date: date,
+        rateUsed: 0.189,
+        convertedAmount: 37.80,
+      ),
+      Expense(
+        id: '7',
+        title: 'Lunch',
+        amount: 21,
+        currency: 'JOD',
+        category: 'Food',
+        date: date,
+        rateUsed: 1,
+        convertedAmount: 21,
+      ),
+      Expense(
+        id: '8',
+        title: 'Electricity and internet',
+        amount: 100,
+        currency: 'JOD',
+        category: 'Bills',
+        date: date,
+        rateUsed: 1,
+        convertedAmount: 100,
+      ),
+    ];
+  }
+}
