@@ -31,7 +31,7 @@ class CategoryChips extends StatelessWidget {
                 selected: selectedCategory == category,
                 selectedColor: AppColors.primaryContainer,
                 backgroundColor: AppColors.surface,
-                labelStyle: const TextStyle(color: AppColors.text),
+                labelStyle: AppTextStyles.label.copyWith(color: AppColors.text),
                 showCheckmark: true,
                 checkmarkColor: AppColors.primary,
                 visualDensity: VisualDensity.standard,

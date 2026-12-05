@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'design_icon.dart';
+
 import '../utils/constants.dart';
 
 class EmptyState extends StatelessWidget {
@@ -24,7 +26,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            DesignIcon(
               icon,
               size: AppSizes.touchTarget,
               color: AppColors.secondaryText,

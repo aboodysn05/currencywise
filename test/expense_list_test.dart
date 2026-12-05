@@ -32,11 +32,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Expense Details'), findsOneWidget);
     expect(find.text('1 JOD = 1.000 JOD'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(OutlinedButton, 'Delete'));
     await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(state.expenses.length, 8);
+    await tester.ensureVisible(find.widgetWithText(OutlinedButton, 'Delete'));
     await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
@@ -100,11 +102,8 @@ void main() {
     await tester.pumpWidget(listApp(state));
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Title'),
-      'New lunch',
-    );
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '10');
+    await tester.enterText(find.byKey(const ValueKey('Title')), 'New lunch');
+    await tester.enterText(find.byKey(const ValueKey('Amount')), '10');
     await tester.tap(find.widgetWithText(ChoiceChip, 'Food'));
     await tester.ensureVisible(find.text('Save'));
     await tester.tap(find.text('Save'));

@@ -31,11 +31,8 @@ Widget testApp(AppState state) {
 }
 
 Future<void> enterHotel(WidgetTester tester) async {
-  await tester.enterText(
-    find.widgetWithText(TextFormField, 'Title'),
-    ' Hotel ',
-  );
-  await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '50');
+  await tester.enterText(find.byKey(const ValueKey('Title')), ' Hotel ');
+  await tester.enterText(find.byKey(const ValueKey('Amount')), '50');
   await tester.tap(find.byType(DropdownButtonFormField<String>));
   await tester.pumpAndSettle();
   await tester.tap(find.text('EUR').last);

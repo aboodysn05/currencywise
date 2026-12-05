@@ -1,0 +1,129 @@
+CurrencyWise — Figma visual review
+Reference: https://www.figma.com/design/Znj2RSu9zkUbqurKKu8OB4/CurrencyWise
+Frames: Dashboard 7:2; Add Expense 7:7; Expense List 7:12; Details 7:17;
+Converter 7:22; Settings 7:27; About 7:32; tablet Dashboard 7:37.
+
+Evidence and limits
+The Figma frames and design properties were inspected through the Figma connector.
+Baseline differences below were identified by inspecting the existing widgets against
+those frames. Final screens were rendered by Flutter tests with bundled fonts and
+fake rates. Live Chrome UI inspection was unavailable: Computer Use reported that
+permissions were not granted. This is not a claim of a pixel-perfect browser audit.
+Run flutter test test/visual_capture_test.dart --dart-define=CAPTURE_VISUALS=true
+to regenerate seven PNGs in build/visual_review/.
+
+Shared differences addressed
+- Default platform typography -> locally bundled Inter, including app-bar and chip styles.
+- Inconsistent 56/64px app bars -> 64px, left-aligned 22px semibold titles, 4px title spacing.
+- Platform Material glyphs -> exported Figma icons for menu, refresh, plus, calendar,
+  dropdown arrow, swap, info, wallet and five categories used in the reference.
+- Underlined/floating-label form fields -> external 12px labels, white filled inputs,
+  #DCE5E5 outlines, 12px corners and 12px inner padding.
+- Default chips -> pill shapes, pale-teal selection, white background and light outline.
+- Flat cards -> white 16px cards with subtle shadows. Flutter's Material elevation is
+  used rather than reproducing the CSS shadow kernel exactly.
+- Inconsistent FAB appearance -> teal, white plus artwork, 18px corners.
+- Form screen top padding -> 16px, with 24px horizontal margins.
+
+Dashboard
+- Existing teal summary, greeting and rate banner were already close to the reference.
+- Corrected fonts and icon artwork throughout; category amounts now align to the right.
+- Tablet columns were equal with a 24px gap; changed to the reference's 21:23 ratio and
+  16px gap (336/368px at 768px screen width).
+- Retained the actual category totals and amount/total proportional bars. Figma's static
+  bar lengths and sample category totals do not represent the stored expenses.
+
+Add Expense
+- Missing subtitle -> added "The little things add up."
+- Amount and Currency were vertically stacked -> equal columns separated by 12px;
+  conversion preview remains below the row and retains its validation/rate behaviour.
+- Changed field decoration, category pill styling and calendar/dropdown artwork.
+- ISO date display -> existing hand-written formatDate, e.g. "05 Dec 2026".
+- Kept Save and Cancel actions and scrolling; chip rows wrap to available width rather
+  than forcing the mockup's rows, so large text remains accessible.
+
+Expense List
+- Added the missing "Your spending, in one place." heading; reduced the count/total
+  to secondary body text and increased horizontal margins from 16px to 24px.
+- Tall rows with all amounts under the title -> compact rows with icon left, title/date
+  in the middle, converted amount bold at the right and original amount below it.
+- Icon containers reduced from 48px to 40px; tile padding from 16px to 12px.
+- Kept date/category information, all category filters, swipe, Undo, details and FAB.
+- Header now scrolls with the list, avoiding overflow on short landscape screens.
+- Retained the working title "Expenses", horizontal filter scrolling and all eight
+  categories. Figma shows "Expense List", a wrapped subset and no add FAB; those
+  existing navigation/filter affordances are intentionally preserved.
+- The mockup's separate swipe-hint footer is not reproduced; swipe behaviour is unchanged.
+
+Expense Details
+- Enlarged category artwork container to 64px and applied the reference icon.
+- Converted amount was bare text -> pale-teal rounded panel with padding and large teal value.
+- Added the explanatory text below the card, using the current home currency.
+- Preserved original amount, rate used, Hero tag, confirmation and deletion result.
+- Figma's rate-date field is omitted: Expense does not store a rate timestamp. No date
+  is invented and the data model is unchanged. Existing Delete label is preserved.
+
+Currency Converter
+- Added the heading and supporting copy.
+- Bare vertically stacked fields -> white padded form card; From/swap/To in one row.
+- Swap uses the horizontal Figma artwork and pale-teal button background.
+- Pale result card -> teal card, YOU GET label, white value/rate and pale update timestamp.
+- Empty/invalid amount guidance uses body size, keeping the large type for actual results.
+- Added the reference disclaimer with info icon and outlined Refresh rates button.
+- Added an app-bar refresh shortcut to the existing loadRates action; no new conversion logic.
+- Retained loading, Retry, missing rates and stale-rate messaging. Figma's prototype-only
+  "Preview connection error" control is intentionally omitted.
+
+Budget Settings
+- Added heading and subtitle, external labels, white padded form card and pill inputs.
+- Save settings is a full-width button below the form card, matching the reference.
+- Added the monthly-budget explanation and a separate Start fresh card with explanatory
+  text and the existing clear action presented as a red outlined button with delete icon.
+- Retained code-only currency choices (rather than introducing currency-name data), the
+  offline helper, recalculation note, validation, confirmation and saving behaviour.
+- Existing budget precision is preserved rather than rounding the editable value.
+
+About
+- Small avatar -> 80px teal rounded-square brand mark with Figma wallet artwork.
+- Black title -> centred 26px teal title; added the tagline and student-focused description.
+- Plain numbered text -> white How to use card with pale-teal numbered circles and
+  separate headings/descriptions. Conversion text follows the selected home currency.
+- Attribution now teal; disclaimer/version remain smaller secondary text.
+- Kept the full existing bank-rate disclaimer, which is longer than the mockup text.
+
+Intentional differences across all screens
+- No fake 9:41 status bar, battery glyphs or home indicator. The platform supplies system UI.
+- Data, dates, initial selections and rates come from AppState, never the static Figma samples.
+- Add/Details retain back navigation, even where the design shows a menu icon.
+- Selected chips retain checkmarks; all controls retain 48px touch targets and semantic labels.
+- Existing accessible status text colours are retained instead of lower-contrast alternatives.
+- Unprovided category/navigation glyphs retain built-in Material icons. No new packages.
+- Text wraps and content scrolls at large text scales instead of clipping to a fixed frame.
+- Native focus, validation, dialogs, pickers and disabled states remain Flutter controls.
+
+Changed-file guide
+lib/main.dart: shared typography, app-bar, input, chip, card and FAB themes.
+lib/utils/constants.dart: shared field/brand sizes, border/shadow colours and Figma asset map.
+lib/widgets/labeled_field.dart: stateless external label wrapper; fields retain their own state.
+lib/widgets/design_icon.dart: stateless local-PNG icon renderer with Material fallback.
+lib/widgets/expense_category_icon.dart: configurable icon container, retaining Hero and semantics.
+lib/widgets/expense_tile.dart: compact title/date and right-aligned amount columns.
+lib/widgets/category_spending_row.dart: reference artwork and right-aligned totals.
+lib/widgets/category_chips.dart and category_filter_chips.dart: Inter chip labels.
+lib/widgets/app_drawer.dart, empty_state.dart and rates_banner.dart: shared icon renderer.
+lib/screens/dashboard_screen.dart: reference drawer icon and tablet column proportions.
+lib/screens/add_expense_screen.dart: reference form layout, labels and formatted date.
+lib/screens/expense_list_screen.dart: introduction, margins and scrollable header/list.
+lib/screens/expense_details_screen.dart: larger icon, conversion panel and explanation.
+lib/screens/converter_screen.dart: form/result cards, horizontal currencies and refresh styling.
+lib/screens/settings_screen.dart: form/history cards and reference save-button placement.
+lib/screens/about_screen.dart: brand mark, copy, typography and numbered instruction card.
+pubspec.yaml: registers local icon and font assets; dependency list unchanged.
+test/add_expense_test.dart and final_screens_test.dart: stable field keys for external labels.
+test/expense_list_test.dart: scrolls to Delete before tapping; same behavioural assertions.
+test/visual_capture_test.dart: renders all seven screens using fake rates and real font assets;
+  optional PNG capture for visual review without writing to the user's stored data.
+assets/fonts/Inter.ttf and OFL.txt: bundled Inter variable font and its open-font licence.
+assets/icons/*.png: thirteen exported Figma glyphs, rasterized with macOS sips.
+assets/README.txt: artwork and font provenance.
+docs/visual_review.txt: this comparison, remaining differences and file guide.

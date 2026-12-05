@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/design_icon.dart';
+
 import '../models/expense.dart';
 import '../state/app_state.dart';
 import '../utils/constants.dart';
@@ -57,7 +59,16 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
         final expenses = state.expensesForCategory(selectedCategory);
         final home = state.userProfile.homeCurrency;
         return Scaffold(
-          appBar: AppBar(title: const Text('Expenses')),
+          appBar: AppBar(
+            leading: Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Open navigation menu',
+                icon: const DesignIcon(Icons.menu),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+            ),
+            title: const Text('Expenses'),
+          ),
           drawer: AppDrawer(
             profile: state.userProfile,
             currentItem: 'Expense List',
@@ -66,7 +77,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
           floatingActionButton: FloatingActionButton(
             tooltip: 'Add expense',
             onPressed: () => openAddExpense(context, state),
-            child: const Icon(Icons.add),
+            child: const DesignIcon(Icons.add),
           ),
           body: SafeArea(
             child: Center(
@@ -74,79 +85,105 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
                 constraints: const BoxConstraints(
                   maxWidth: AppSizes.expenseListMaxWidth,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(AppSizes.padding),
-                      child: Text(
-                        '${expenses.length} expenses, ${state.totalFor(expenses).toStringAsFixed(2)} $home total',
-                        style: AppTextStyles.value,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSizes.padding,
-                      ),
-                      child: CategoryFilterChips(
-                        selectedCategory: selectedCategory,
-                        onSelected: (value) =>
-                            setState(() => selectedCategory = value),
-                      ),
-                    ),
-                    Expanded(
-                      child: expenses.isEmpty
-                          ? EmptyState(
-                              icon: Icons.receipt_long_outlined,
-                              message: 'No expenses yet',
-                              buttonLabel: 'Add expense',
-                              onPressed: () => openAddExpense(context, state),
-                            )
-                          : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppSizes.padding,
-                                AppSizes.space,
-                                AppSizes.padding,
-                                AppSizes.touchTarget + AppSizes.sectionGap,
-                              ),
-                              itemCount: expenses.length,
-                              itemBuilder: (context, index) {
-                                final expense = expenses[index];
-                                return Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSizes.space,
-                                  ),
-                                  child: Dismissible(
-                                    key: ValueKey(expense.id),
-                                    direction: DismissDirection.endToStart,
-                                    background: Container(
-                                      alignment: Alignment.centerRight,
-                                      padding: const EdgeInsets.all(
-                                        AppSizes.padding,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.overBudget,
-                                        borderRadius: BorderRadius.circular(
-                                          AppSizes.radius,
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.delete_outline,
-                                        color: AppColors.surface,
-                                      ),
-                                    ),
-                                    onDismissed: (_) =>
-                                        _deleteExpense(expense.id),
-                                    child: ExpenseTile(
-                                      expense: expense,
-                                      homeCurrency: home,
-                                      onTap: () => _openDetails(expense),
-                                    ),
-                                  ),
-                                );
-                              },
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSizes.sectionGap,
+                              AppSizes.padding,
+                              AppSizes.sectionGap,
+                              AppSizes.space,
                             ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Your spending, in one place.',
+                                  style: AppTextStyles.title,
+                                ),
+                                const SizedBox(height: AppSizes.space),
+                                Text(
+                                  '${expenses.length} expenses, ${state.totalFor(expenses).toStringAsFixed(2)} $home total',
+                                  style: AppTextStyles.body.copyWith(
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSizes.sectionGap,
+                            ),
+                            child: CategoryFilterChips(
+                              selectedCategory: selectedCategory,
+                              onSelected: (value) =>
+                                  setState(() => selectedCategory = value),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    if (expenses.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: EmptyState(
+                          icon: Icons.receipt_long_outlined,
+                          message: 'No expenses yet',
+                          buttonLabel: 'Add expense',
+                          onPressed: () => openAddExpense(context, state),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSizes.sectionGap,
+                          AppSizes.space,
+                          AppSizes.sectionGap,
+                          AppSizes.touchTarget + AppSizes.sectionGap,
+                        ),
+                        sliver: SliverList.builder(
+                          itemCount: expenses.length,
+                          itemBuilder: (context, index) {
+                            final expense = expenses[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSizes.space,
+                              ),
+                              child: Dismissible(
+                                key: ValueKey(expense.id),
+                                direction: DismissDirection.endToStart,
+                                background: Container(
+                                  alignment: Alignment.centerRight,
+                                  padding: const EdgeInsets.all(
+                                    AppSizes.padding,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.overBudget,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSizes.radius,
+                                    ),
+                                  ),
+                                  child: const DesignIcon(
+                                    Icons.delete_outline,
+                                    color: AppColors.surface,
+                                  ),
+                                ),
+                                onDismissed: (_) => _deleteExpense(expense.id),
+                                child: ExpenseTile(
+                                  expense: expense,
+                                  homeCurrency: home,
+                                  onTap: () => _openDetails(expense),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                   ],
                 ),
               ),

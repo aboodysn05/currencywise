@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'design_icon.dart';
+
 import '../models/user_profile.dart';
 import '../utils/constants.dart';
 import '../utils/navigation.dart';
@@ -58,7 +60,7 @@ class AppDrawer extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppSizes.radius),
                 ),
-                leading: Icon(item.value),
+                leading: DesignIcon(item.value),
                 title: Text(item.key),
                 onTap: () => navigateFromDrawer(
                   context,

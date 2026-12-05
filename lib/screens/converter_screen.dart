@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/design_icon.dart';
+
 import '../state/app_state.dart';
 import '../utils/constants.dart';
+import '../widgets/labeled_field.dart';
 import '../utils/currency_converter.dart';
 import '../utils/date_format.dart';
 import '../utils/navigation.dart';
@@ -104,31 +107,73 @@ class _ConverterScreenState extends State<ConverterScreen> {
             child: Text('Loading exchange rates...'),
           ),
         Card(
-          color: AppColors.primaryContainer,
+          color: AppColors.primary,
           child: Padding(
             padding: const EdgeInsets.all(AppSizes.sectionGap),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(result, style: AppTextStyles.title),
+                Text(
+                  'YOU GET',
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.primaryContainer,
+                  ),
+                ),
+                const SizedBox(height: AppSizes.space),
+                Text(
+                  result,
+                  style:
+                      Validators.converterAmount(_amountController.text) ==
+                              null &&
+                          rateLine != null
+                      ? AppTextStyles.budgetAmount
+                      : AppTextStyles.body.copyWith(color: AppColors.surface),
+                ),
                 if (rateLine != null) ...[
                   const SizedBox(height: AppSizes.space),
-                  Text(rateLine, style: AppTextStyles.body),
+                  Text(
+                    rateLine,
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.surface,
+                    ),
+                  ),
                 ],
+                const SizedBox(height: AppSizes.padding),
+                Text(
+                  'Rates updated ${formatDate(rates.lastUpdated)}, $time$older',
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.primaryContainer,
+                  ),
+                ),
               ],
             ),
           ),
         ),
         const SizedBox(height: AppSizes.padding),
-        Text(
-          'Rates updated ${formatDate(rates.lastUpdated)}, $time$older',
-          style: AppTextStyles.label,
+        const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DesignIcon(
+              Icons.info_outline,
+              size: AppSizes.categoryIcon,
+              color: AppColors.secondaryText,
+            ),
+            SizedBox(width: AppSizes.space),
+            Expanded(
+              child: Text(
+                'Indicative rates. Your bank may apply fees or a different rate.',
+                style: AppTextStyles.label,
+              ),
+            ),
+          ],
         ),
-        TextButton(
+        const SizedBox(height: AppSizes.padding),
+        OutlinedButton.icon(
+          icon: const DesignIcon(Icons.refresh),
           onPressed: state.ratesStatus == RatesStatus.loading
               ? null
               : state.loadRates,
-          child: Text(
+          label: Text(
             state.ratesStatus == RatesStatus.error ? 'Retry' : 'Refresh rates',
           ),
         ),
@@ -147,7 +192,25 @@ class _ConverterScreenState extends State<ConverterScreen> {
         if (!codes.contains(_from)) codes.add(_from);
         if (!codes.contains(_to)) codes.add(_to);
         return Scaffold(
-          appBar: AppBar(title: const Text('Currency Converter')),
+          appBar: AppBar(
+            leading: Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Open navigation menu',
+                icon: const DesignIcon(Icons.menu),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+            ),
+            title: const Text('Currency Converter'),
+            actions: [
+              IconButton(
+                tooltip: 'Refresh exchange rates',
+                icon: const DesignIcon(Icons.refresh, color: AppColors.primary),
+                onPressed: state.ratesStatus == RatesStatus.loading
+                    ? null
+                    : state.loadRates,
+              ),
+            ],
+          ),
           drawer: AppDrawer(
             profile: state.userProfile,
             currentItem: 'Currency Converter',
@@ -155,7 +218,12 @@ class _ConverterScreenState extends State<ConverterScreen> {
           ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSizes.sectionGap),
+              padding: const EdgeInsets.fromLTRB(
+                AppSizes.sectionGap,
+                AppSizes.padding,
+                AppSizes.sectionGap,
+                AppSizes.sectionGap,
+              ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
@@ -167,59 +235,123 @@ class _ConverterScreenState extends State<ConverterScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TextFormField(
-                          controller: _amountController,
-                          decoration: const InputDecoration(
-                            labelText: 'Amount',
-                            errorMaxLines: 2,
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          validator: Validators.converterAmount,
-                          onChanged: (_) => setState(() {}),
+                        const Text(
+                          'Know what it costs at home.',
+                          style: AppTextStyles.title,
                         ),
-                        const SizedBox(height: AppSizes.sectionGap),
-                        DropdownButtonFormField<String>(
-                          key: ValueKey('from-$_from'),
-                          initialValue: _from,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'From'),
-                          items: [
-                            for (final code in codes)
-                              DropdownMenuItem(value: code, child: Text(code)),
-                          ],
-                          validator: Validators.currency,
-                          onChanged: (value) {
-                            if (value != null) setState(() => _from = value);
-                          },
-                        ),
-                        Center(
-                          child: IconButton(
-                            tooltip: 'Swap currencies',
-                            icon: const Icon(Icons.swap_vert),
-                            onPressed: () => setState(() {
-                              final previousFrom = _from;
-                              _from = _to;
-                              _to = previousFrom;
-                            }),
+                        const SizedBox(height: AppSizes.space),
+                        Text(
+                          'A quick check before your next purchase.',
+                          style: AppTextStyles.body.copyWith(
+                            color: AppColors.secondaryText,
                           ),
                         ),
-                        DropdownButtonFormField<String>(
-                          key: ValueKey('to-$_to'),
-                          initialValue: _to,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'To'),
-                          items: [
-                            for (final code in codes)
-                              DropdownMenuItem(value: code, child: Text(code)),
-                          ],
-                          validator: Validators.currency,
-                          onChanged: (value) {
-                            if (value != null) setState(() => _to = value);
-                          },
+                        const SizedBox(height: AppSizes.padding),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSizes.cardPadding),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                LabeledField(
+                                  label: 'Amount',
+                                  child: TextFormField(
+                                    key: const ValueKey('Amount'),
+                                    controller: _amountController,
+                                    decoration: const InputDecoration(
+                                      errorMaxLines: 2,
+                                    ),
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    validator: Validators.converterAmount,
+                                    onChanged: (_) => setState(() {}),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSizes.sectionGap),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      child: LabeledField(
+                                        label: 'From',
+                                        child: DropdownButtonFormField<String>(
+                                          icon: const DesignIcon(
+                                            Icons.keyboard_arrow_down,
+                                          ),
+                                          key: ValueKey('from-$_from'),
+                                          initialValue: _from,
+                                          isExpanded: true,
+                                          decoration: const InputDecoration(),
+                                          items: [
+                                            for (final code in codes)
+                                              DropdownMenuItem(
+                                                value: code,
+                                                child: Text(code),
+                                              ),
+                                          ],
+                                          validator: Validators.currency,
+                                          onChanged: (value) {
+                                            if (value != null) {
+                                              setState(() => _from = value);
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                    Center(
+                                      child: IconButton(
+                                        tooltip: 'Swap currencies',
+                                        style: IconButton.styleFrom(
+                                          backgroundColor:
+                                              AppColors.primaryContainer,
+                                          foregroundColor: AppColors.primary,
+                                        ),
+                                        icon: const DesignIcon(
+                                          Icons.swap_horiz,
+                                        ),
+                                        onPressed: () => setState(() {
+                                          final previousFrom = _from;
+                                          _from = _to;
+                                          _to = previousFrom;
+                                        }),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: LabeledField(
+                                        label: 'To',
+                                        child: DropdownButtonFormField<String>(
+                                          icon: const DesignIcon(
+                                            Icons.keyboard_arrow_down,
+                                          ),
+                                          key: ValueKey('to-$_to'),
+                                          initialValue: _to,
+                                          isExpanded: true,
+                                          decoration: const InputDecoration(),
+                                          items: [
+                                            for (final code in codes)
+                                              DropdownMenuItem(
+                                                value: code,
+                                                child: Text(code),
+                                              ),
+                                          ],
+                                          validator: Validators.currency,
+                                          onChanged: (value) {
+                                            if (value != null) {
+                                              setState(() => _to = value);
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: AppSizes.sectionGap),
+                        const SizedBox(height: AppSizes.padding),
                         _ratesAndResult(),
                       ],
                     ),

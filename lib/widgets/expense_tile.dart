@@ -24,9 +24,9 @@ class ExpenseTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSizes.radius),
         child: Padding(
-          padding: const EdgeInsets.all(AppSizes.padding),
+          padding: const EdgeInsets.all(AppSizes.iconGap),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               ExpenseCategoryIcon(expense: expense),
               const SizedBox(width: AppSizes.iconGap),
@@ -34,19 +34,35 @@ class ExpenseTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(expense.title, style: AppTextStyles.value),
+                    Text(
+                      expense.title,
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     Text(
                       '${formatDate(expense.date)} · ${expense.category}',
                       style: AppTextStyles.label,
                     ),
-                    const SizedBox(height: AppSizes.space),
-                    Text(
-                      '${expense.amount.toStringAsFixed(2)} ${expense.currency}',
-                      style: AppTextStyles.body,
-                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSizes.space),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
                     Text(
                       '${expense.convertedAmount.toStringAsFixed(2)} $homeCurrency',
-                      style: AppTextStyles.value,
+                      textAlign: TextAlign.end,
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '${expense.amount.toStringAsFixed(2)} ${expense.currency}',
+                      textAlign: TextAlign.end,
+                      style: AppTextStyles.label,
                     ),
                   ],
                 ),

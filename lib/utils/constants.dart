@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
+  static const border = Color(0xFFDCE5E5);
+  static const shadow = Color(0x0A001F1F);
   static const primary = Color(0xFF0B6E6E);
   static const primaryContainer = Color(0xFFD5F0EE);
   static const accent = Color(0xFFF5A623);
@@ -19,6 +21,13 @@ class AppColors {
 }
 
 class AppSizes {
+  static const fieldHeight = 52.0;
+  static const cardPadding = 20.0;
+  static const detailIcon = 64.0;
+  static const brandIcon = 80.0;
+  static const brandFont = 26.0;
+  static const stepCircle = 32.0;
+  static const cardElevation = 2.0;
   static const smallGap = 4.0;
   static const space = 8.0;
   static const iconGap = 12.0;
@@ -57,28 +66,33 @@ const currencyCodes = ['JOD', 'USD', 'EUR', 'GBP', 'TRY', 'SAR', 'AED'];
 // Shared text styles keep widget code short and the design consistent.
 class AppTextStyles {
   static const title = TextStyle(
+    fontFamily: 'Inter',
     fontSize: AppSizes.titleFont,
     height: 28 / 22,
     fontWeight: FontWeight.w600,
     color: AppColors.text,
   );
   static const body = TextStyle(
+    fontFamily: 'Inter',
     fontSize: AppSizes.bodyFont,
     height: 24 / 14,
     color: AppColors.text,
   );
   static const label = TextStyle(
+    fontFamily: 'Inter',
     fontSize: AppSizes.labelFont,
     height: 16 / 12,
     color: AppColors.secondaryText,
   );
   static const value = TextStyle(
+    fontFamily: 'Inter',
     fontSize: AppSizes.valueFont,
     height: 24 / 16,
     fontWeight: FontWeight.w600,
     color: AppColors.text,
   );
   static const budgetAmount = TextStyle(
+    fontFamily: 'Inter',
     fontSize: AppSizes.amountFont,
     height: 40 / 32,
     fontWeight: FontWeight.w600,
@@ -133,3 +147,19 @@ const drawerRoutes = {
 };
 
 const seedSampleData = true;
+
+final designIconAssets = <IconData, String>{
+  Icons.menu: 'assets/icons/menu.png',
+  Icons.refresh: 'assets/icons/refresh.png',
+  Icons.school_outlined: 'assets/icons/education.png',
+  Icons.flight_outlined: 'assets/icons/travel.png',
+  Icons.shopping_bag_outlined: 'assets/icons/shopping.png',
+  Icons.restaurant_outlined: 'assets/icons/food.png',
+  Icons.receipt_long_outlined: 'assets/icons/bills.png',
+  Icons.add: 'assets/icons/plus.png',
+  Icons.keyboard_arrow_down: 'assets/icons/down.png',
+  Icons.calendar_today_outlined: 'assets/icons/calendar.png',
+  Icons.swap_horiz: 'assets/icons/swap.png',
+  Icons.info_outline: 'assets/icons/info.png',
+  Icons.account_balance_wallet_outlined: 'assets/icons/wallet.png',
+};

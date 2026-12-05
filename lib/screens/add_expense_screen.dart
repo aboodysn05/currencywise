@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/design_icon.dart';
+
 import '../models/expense.dart';
 import '../state/app_state.dart';
 import '../utils/constants.dart';
+import '../widgets/labeled_field.dart';
 import '../utils/currency_converter.dart';
 import '../utils/validators.dart';
+import '../utils/date_format.dart';
 import '../widgets/category_chips.dart';
 
 class AddExpenseScreen extends StatefulWidget {
@@ -29,7 +33,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   void initState() {
     super.initState();
     _currency = widget.appState.userProfile.homeCurrency;
-    _dateController.text = _date.toIso8601String().split('T').first;
+    _dateController.text = formatDate(_date);
     // Wait until the route is built before notifying the Dashboard underneath.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && widget.appState.rates == null) {
@@ -56,7 +60,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     if (selected == null || !mounted) return;
     setState(() {
       _date = selected;
-      _dateController.text = selected.toIso8601String().split('T').first;
+      _dateController.text = formatDate(selected);
     });
   }
 
@@ -167,7 +171,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           appBar: AppBar(title: const Text('Add Expense')),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSizes.sectionGap),
+              padding: const EdgeInsets.fromLTRB(
+                AppSizes.sectionGap,
+                AppSizes.padding,
+                AppSizes.sectionGap,
+                AppSizes.sectionGap,
+              ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
@@ -179,49 +188,76 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TextFormField(
-                          controller: _titleController,
-                          decoration: const InputDecoration(
-                            labelText: 'Title',
-                            errorMaxLines: 2,
+                        Text(
+                          'The little things add up.',
+                          style: AppTextStyles.body.copyWith(
+                            color: AppColors.secondaryText,
                           ),
-                          textCapitalization: TextCapitalization.sentences,
-                          textInputAction: TextInputAction.next,
-                          validator: Validators.title,
                         ),
                         const SizedBox(height: AppSizes.padding),
-                        TextFormField(
-                          controller: _amountController,
-                          decoration: const InputDecoration(
-                            labelText: 'Amount',
+                        LabeledField(
+                          label: 'Title',
+                          child: TextFormField(
+                            key: const ValueKey('Title'),
+                            controller: _titleController,
+                            decoration: const InputDecoration(errorMaxLines: 2),
+                            textCapitalization: TextCapitalization.sentences,
+                            textInputAction: TextInputAction.next,
+                            validator: Validators.title,
                           ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          textInputAction: TextInputAction.done,
-                          validator: Validators.amount,
-                          onChanged: (_) => setState(() {}),
+                        ),
+                        const SizedBox(height: AppSizes.padding),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: LabeledField(
+                                label: 'Amount',
+                                child: TextFormField(
+                                  key: const ValueKey('Amount'),
+                                  controller: _amountController,
+                                  decoration: const InputDecoration(),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  textInputAction: TextInputAction.done,
+                                  validator: Validators.amount,
+                                  onChanged: (_) => setState(() {}),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSizes.iconGap),
+                            Expanded(
+                              child: LabeledField(
+                                label: 'Currency',
+                                child: DropdownButtonFormField<String>(
+                                  icon: const DesignIcon(
+                                    Icons.keyboard_arrow_down,
+                                  ),
+                                  initialValue: _currency,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(),
+                                  items: [
+                                    for (final code in currencies)
+                                      DropdownMenuItem(
+                                        value: code,
+                                        child: Text(code),
+                                      ),
+                                  ],
+                                  validator: Validators.currency,
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setState(() => _currency = value);
+                                    }
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: AppSizes.space),
                         _conversionPreview(),
-                        const SizedBox(height: AppSizes.padding),
-                        DropdownButtonFormField<String>(
-                          initialValue: _currency,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Currency',
-                          ),
-                          items: [
-                            for (final code in currencies)
-                              DropdownMenuItem(value: code, child: Text(code)),
-                          ],
-                          validator: Validators.currency,
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _currency = value);
-                            }
-                          },
-                        ),
                         const SizedBox(height: AppSizes.sectionGap),
                         FormField<String>(
                           validator: Validators.category,
@@ -235,15 +271,20 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSizes.padding),
-                        TextFormField(
-                          controller: _dateController,
-                          readOnly: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Date',
-                            suffixIcon: Icon(Icons.calendar_today_outlined),
+                        LabeledField(
+                          label: 'Date',
+                          child: TextFormField(
+                            key: const ValueKey('Date'),
+                            controller: _dateController,
+                            readOnly: true,
+                            decoration: const InputDecoration(
+                              suffixIcon: DesignIcon(
+                                Icons.calendar_today_outlined,
+                              ),
+                            ),
+                            onTap: _chooseDate,
+                            validator: (_) => Validators.date(_date),
                           ),
-                          onTap: _chooseDate,
-                          validator: (_) => Validators.date(_date),
                         ),
                         const SizedBox(height: AppSizes.sectionGap),
                         FilledButton(

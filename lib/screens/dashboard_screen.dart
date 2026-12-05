@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/design_icon.dart';
+
 import '../state/app_state.dart';
 import '../utils/constants.dart';
 import '../utils/navigation.dart';
@@ -82,6 +84,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         );
         return Scaffold(
           appBar: AppBar(
+            leading: Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Open navigation menu',
+                icon: const DesignIcon(Icons.menu),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+            ),
             title: const Text('CurrencyWise', style: AppTextStyles.title),
             centerTitle: false,
             toolbarHeight: AppSizes.appBarHeight,
@@ -94,7 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ? null
                     : state.loadRates,
                 color: AppColors.primary,
-                icon: const Icon(Icons.refresh),
+                icon: const DesignIcon(Icons.refresh),
               ),
             ],
           ),
@@ -111,7 +120,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               borderRadius: BorderRadius.circular(AppSizes.fabRadius),
             ),
             onPressed: () => openAddExpense(context, state),
-            child: const Icon(Icons.add),
+            child: const DesignIcon(Icons.add),
           ),
           body: LayoutBuilder(
             builder: (context, constraints) {
@@ -144,9 +153,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(child: summary),
-                              const SizedBox(width: AppSizes.sectionGap),
-                              Expanded(child: categories),
+                              Expanded(flex: 21, child: summary),
+                              const SizedBox(width: AppSizes.padding),
+                              Expanded(flex: 23, child: categories),
                             ],
                           )
                         else ...[

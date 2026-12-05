@@ -66,10 +66,49 @@ class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        fontFamily: 'Inter',
+        appBarTheme: AppBarTheme(
+          toolbarHeight: AppSizes.appBarHeight,
+          titleSpacing: AppSizes.smallGap,
+          backgroundColor: AppColors.background,
+          surfaceTintColor: Colors.transparent,
+          titleTextStyle: AppTextStyles.title.copyWith(fontFamily: 'Inter'),
+          centerTitle: false,
+        ),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSizes.fabRadius),
+          ),
+        ),
+        chipTheme: const ChipThemeData(
+          shape: StadiumBorder(),
+          side: BorderSide(color: AppColors.border),
+          backgroundColor: AppColors.surface,
+          selectedColor: AppColors.primaryContainer,
+          labelStyle: AppTextStyles.label,
+        ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
         visualDensity: VisualDensity.standard,
         inputDecorationTheme: const InputDecorationTheme(
-          constraints: BoxConstraints(minHeight: AppSizes.touchTarget),
+          constraints: BoxConstraints(minHeight: AppSizes.fieldHeight),
+          filled: true,
+          fillColor: AppColors.surface,
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          contentPadding: EdgeInsets.all(AppSizes.iconGap),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(AppSizes.compactRadius),
+            ),
+            borderSide: BorderSide(color: AppColors.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(AppSizes.compactRadius),
+            ),
+            borderSide: BorderSide(color: AppColors.border),
+          ),
           errorMaxLines: 3,
         ),
         filledButtonTheme: FilledButtonThemeData(
@@ -79,6 +118,7 @@ class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: AppColors.border),
             minimumSize: const Size(AppSizes.touchTarget, AppSizes.touchTarget),
           ),
         ),
@@ -95,7 +135,9 @@ class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
         scaffoldBackgroundColor: AppColors.background,
         cardTheme: CardThemeData(
           margin: EdgeInsets.zero,
-          elevation: AppSizes.flatElevation,
+          elevation: AppSizes.cardElevation,
+          shadowColor: AppColors.shadow,
+          surfaceTintColor: Colors.transparent,
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSizes.radius),

@@ -100,15 +100,13 @@ void main() {
     addTearDown(state.dispose);
     await tester.pumpWidget(screens(state, '/settings'));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('Name')), ' Omar ');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Name'),
-      ' Omar ',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Monthly budget'),
+      find.byKey(const ValueKey('Monthly budget')),
       '1000',
     );
-    await tester.tap(find.text('Save'));
+    await tester.ensureVisible(find.text('Save settings'));
+    await tester.tap(find.text('Save settings'));
     await tester.pumpAndSettle();
     expect(find.text('Hello, Omar'), findsOneWidget);
     expect(find.text('41.3% of budget'), findsOneWidget);
@@ -135,8 +133,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.ensureVisible(find.text('Save'));
-    await tester.tap(find.text('Save'));
+    await tester.ensureVisible(find.text('Save settings'));
+    await tester.ensureVisible(find.text('Save settings'));
+    await tester.tap(find.text('Save settings'));
     await tester.pumpAndSettle();
     expect(state.userProfile.homeCurrency, 'USD');
     await tester.tap(find.byTooltip('Open navigation menu'));
@@ -167,11 +166,9 @@ void main() {
       find.text('Connect to the internet to change the home currency'),
       findsOneWidget,
     );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Monthly budget'),
-      '800',
-    );
-    await tester.tap(find.text('Save'));
+    await tester.enterText(find.byKey(const ValueKey('Monthly budget')), '800');
+    await tester.ensureVisible(find.text('Save settings'));
+    await tester.tap(find.text('Save settings'));
     await tester.pumpAndSettle();
     expect(state.userProfile.monthlyBudget, 800);
   });

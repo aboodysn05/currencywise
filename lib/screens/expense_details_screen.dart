@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/design_icon.dart';
+
 import '../models/expense.dart';
 import '../utils/constants.dart';
 import '../utils/date_format.dart';
@@ -75,7 +77,10 @@ class ExpenseDetailsScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                ExpenseCategoryIcon(expense: argument),
+                                ExpenseCategoryIcon(
+                                  expense: argument,
+                                  size: AppSizes.detailIcon,
+                                ),
                                 const SizedBox(height: AppSizes.sectionGap),
                                 Text(
                                   argument.title,
@@ -94,18 +99,42 @@ class ExpenseDetailsScreen extends StatelessWidget {
                                   '1 ${argument.currency} = ${argument.rateUsed.toStringAsFixed(3)} $homeCurrency',
                                 ),
                                 const SizedBox(height: AppSizes.sectionGap),
-                                const Text(
-                                  'Converted amount',
-                                  style: AppTextStyles.label,
-                                ),
-                                Text(
-                                  '${argument.convertedAmount.toStringAsFixed(2)} $homeCurrency',
-                                  style: AppTextStyles.budgetAmount.copyWith(
-                                    color: AppColors.primary,
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(
+                                    AppSizes.padding,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryContainer,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSizes.radius,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Converted amount',
+                                        style: AppTextStyles.label,
+                                      ),
+                                      Text(
+                                        '${argument.convertedAmount.toStringAsFixed(2)} $homeCurrency',
+                                        style: AppTextStyles.budgetAmount
+                                            .copyWith(color: AppColors.primary),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSizes.sectionGap),
+                        Text(
+                          'Saved in $homeCurrency so every expense counts toward the same budget.',
+                          style: AppTextStyles.body.copyWith(
+                            color: AppColors.secondaryText,
                           ),
                         ),
                         const SizedBox(height: AppSizes.sectionGap),
@@ -118,7 +147,7 @@ class ExpenseDetailsScreen extends StatelessWidget {
                               AppSizes.touchTarget,
                             ),
                           ),
-                          icon: const Icon(Icons.delete_outline),
+                          icon: const DesignIcon(Icons.delete_outline),
                           label: const Text('Delete'),
                         ),
                       ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'design_icon.dart';
+
 import '../utils/constants.dart';
 
 class CategorySpendingRow extends StatelessWidget {
@@ -31,7 +33,7 @@ class CategorySpendingRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppSizes.compactRadius),
             ),
             child: ExcludeSemantics(
-              child: Icon(
+              child: DesignIcon(
                 categoryIcons[category] ?? Icons.category_outlined,
                 color: AppColors.primary,
                 size: AppSizes.categoryIcon,
@@ -46,9 +48,10 @@ class CategorySpendingRow extends StatelessWidget {
                   children: [
                     Expanded(child: Text(category, style: AppTextStyles.body)),
                     const SizedBox(width: AppSizes.space),
-                    Flexible(
+                    Expanded(
                       child: Text(
                         amount.toStringAsFixed(2),
+                        textAlign: TextAlign.end,
                         semanticsLabel:
                             '${amount.toStringAsFixed(2)} $currency',
                         style: AppTextStyles.body.copyWith(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'design_icon.dart';
+
 import '../models/exchange_rates.dart';
 import '../state/app_state.dart';
 import '../utils/constants.dart';
@@ -76,7 +78,7 @@ class RatesBanner extends StatelessWidget {
               tooltip: 'Refresh rates',
               onPressed: onRefresh,
               color: AppColors.primary,
-              icon: const Icon(Icons.refresh),
+              icon: const DesignIcon(Icons.refresh),
             ),
         ],
       ),
