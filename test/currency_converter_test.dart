@@ -26,4 +26,27 @@ void main() {
       throwsArgumentError,
     );
   });
+  test('preview keeps the unit rate before an amount is entered', () {
+    final preview = previewConversion(null, 'EUR', 'JOD', rates);
+    expect(preview.rate, closeTo(0.709 / 0.85, 0.000000001));
+    expect(preview.amount, isNull);
+    expect(preview.error, isNull);
+  });
+
+  test(
+    'preview distinguishes a missing currency from an overflowing amount',
+    () {
+      final missing = previewConversion(10, 'USD', 'JOD', rates);
+      expect(missing.error, 'Exchange rates unavailable for these currencies.');
+      expect(missing.rate, isNull);
+
+      final overflow = previewConversion(1e308, 'USD', 'JOD', {
+        'USD': 1,
+        'JOD': 2,
+      });
+      expect(overflow.error, 'Exchange rates unavailable for this amount.');
+      expect(overflow.amount, isNull);
+      expect(overflow.rate, 2);
+    },
+  );
 }

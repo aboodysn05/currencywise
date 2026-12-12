@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../utils/validators.dart';
 import '../models/expense.dart';
 import '../models/user_profile.dart';
 import '../models/exchange_rates.dart';
+import '../utils/validators.dart';
 
 class StorageService {
   static const dataKey = 'currencywise_data';
@@ -26,9 +26,9 @@ class StorageService {
   Future<UserProfile?> loadProfile() async {
     try {
       final data = await _read();
-      final profile = UserProfile.fromJson(
-        data!['profile'] as Map<String, dynamic>,
-      );
+      final profileJson = data?['profile'];
+      if (profileJson is! Map<String, dynamic>) return null;
+      final profile = UserProfile.fromJson(profileJson);
       if (Validators.name(profile.name) != null) return null;
       return profile;
     } catch (_) {
@@ -39,12 +39,14 @@ class StorageService {
   Future<List<Expense>?> loadExpenses() async {
     try {
       final data = await _read();
-      final items = data!['expenses'] as List;
+      final items = data?['expenses'];
+      if (items is! List) return null;
       final expenses = <Expense>[];
       final ids = <String>{};
       double total = 0;
       for (final item in items) {
-        final expense = Expense.fromJson(item as Map<String, dynamic>);
+        if (item is! Map<String, dynamic>) return null;
+        final expense = Expense.fromJson(item);
         if (!ids.add(expense.id)) return null;
         total += expense.convertedAmount;
         if (!total.isFinite) return null;
@@ -59,50 +61,30 @@ class StorageService {
   Future<ExchangeRates?> loadRates() async {
     try {
       final data = await _read();
-      return ExchangeRates.fromJson(data!['rates'] as Map<String, dynamic>);
+      final rates = data?['rates'];
+      if (rates is! Map<String, dynamic>) return null;
+      return ExchangeRates.fromJson(rates);
     } catch (_) {
       return null;
     }
-  }
-
-  Future<bool> _write(Map<String, dynamic> data) async {
-    try {
-      final text = jsonEncode(data);
-      final prefs = await SharedPreferences.getInstance();
-      return await prefs.setString(dataKey, text);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<bool> saveProfile(UserProfile profile) async {
-    final data = await _read() ?? <String, dynamic>{};
-    data['profile'] = profile.toJson();
-    return _write(data);
-  }
-
-  Future<bool> saveExpenses(List<Expense> expenses) async {
-    final data = await _read() ?? <String, dynamic>{};
-    data['expenses'] = expenses.map((expense) => expense.toJson()).toList();
-    return _write(data);
-  }
-
-  Future<bool> saveRates(ExchangeRates rates) async {
-    final data = await _read() ?? <String, dynamic>{};
-    data['rates'] = rates.toJson();
-    return _write(data);
   }
 
   Future<bool> saveAll(
     UserProfile profile,
     List<Expense> expenses,
     ExchangeRates? rates,
-  ) {
-    // One JSON write keeps the profile and converted amounts together.
-    return _write({
-      'profile': profile.toJson(),
-      'expenses': expenses.map((expense) => expense.toJson()).toList(),
-      'rates': rates?.toJson(),
-    });
+  ) async {
+    // A single write keeps the profile and converted amounts together.
+    try {
+      final text = jsonEncode({
+        'profile': profile.toJson(),
+        'expenses': expenses.map((expense) => expense.toJson()).toList(),
+        'rates': rates?.toJson(),
+      });
+      final prefs = await SharedPreferences.getInstance();
+      return await prefs.setString(dataKey, text);
+    } catch (_) {
+      return false;
+    }
   }
 }

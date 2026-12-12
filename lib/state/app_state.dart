@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/budget_summary.dart';
 import '../models/exchange_rates.dart';
 import '../models/expense.dart';
 import '../models/user_profile.dart';
@@ -8,14 +9,9 @@ import '../services/storage_service.dart';
 import '../utils/constants.dart';
 import '../utils/currency_converter.dart';
 
+export '../models/budget_summary.dart' show BudgetStatus;
+
 enum RatesStatus { loading, success, error, stale }
-
-class BudgetStatus {
-  const BudgetStatus(this.label, this.color);
-
-  final String label;
-  final Color color;
-}
 
 class RemovedExpense {
   const RemovedExpense(this.expense, this.index);
@@ -34,11 +30,7 @@ class AppState extends ChangeNotifier {
   }) : _ratesService = ratesService ?? RatesService(),
        userProfile =
            initialProfile ??
-           const UserProfile(
-             name: '',
-             homeCurrency: 'JOD',
-             monthlyBudget: 0,
-           ),
+           const UserProfile(name: '', homeCurrency: 'JOD', monthlyBudget: 0),
        expenses = List<Expense>.from(initialExpenses ?? []),
        rates = initialRates,
        ratesStatus = initialRates == null
@@ -63,23 +55,25 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  bool get hasProfile => userProfile.name.isNotEmpty;
-
   final RatesService _ratesService;
   final StorageService? storageService;
   UserProfile userProfile;
   final List<Expense> expenses;
   RatesStatus ratesStatus;
   ExchangeRates? rates;
+  bool _requestInProgress = false;
+  bool _disposed = false;
   String? storageError;
   Future<void> _pendingSave = Future<void>.value();
 
+  bool get hasProfile => userProfile.name.isNotEmpty;
+  bool get canChangeHomeCurrency => rates != null;
   Future<void> get pendingSave => _pendingSave;
 
   Future<bool> completeSetup(UserProfile profile) async {
     if (hasProfile || storageService == null) return false;
     // Only unlock the dashboard once the profile has been saved.
-    await _save(profile);
+    await _queueSave(profile);
     if (_disposed || storageError != null) return false;
     userProfile = profile;
     notifyListeners();
@@ -88,10 +82,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> save() {
     if (!hasProfile) return _pendingSave;
-    return _save(userProfile);
+    return _queueSave(userProfile);
   }
 
-  Future<void> _save(UserProfile savedProfile) {
+  Future<void> _queueSave(UserProfile savedProfile) {
     final storage = storageService;
     if (storage == null) return _pendingSave;
     final savedExpenses = List<Expense>.from(expenses);
@@ -119,76 +113,93 @@ class AppState extends ChangeNotifier {
     return _pendingSave;
   }
 
-  bool _requestInProgress = false;
-  bool _disposed = false;
-
-  bool get canChangeHomeCurrency => rates != null;
-
-  void updateProfile(UserProfile newProfile) {
-    if (newProfile.homeCurrency != userProfile.homeCurrency) {
-      final loadedRates = rates;
-      if (loadedRates == null) {
-        throw Exception(
-          'Load exchange rates before changing the home currency.',
-        );
-      }
-      final values = loadedRates.rates;
-      final homeRate = values[newProfile.homeCurrency];
-      if (homeRate == null || homeRate <= 0 || !homeRate.isFinite) {
-        throw Exception(
-          'Exchange rates are unavailable for the new home currency.',
-        );
-      }
-      final recalculated = <Expense>[];
-      double recalculatedTotal = 0;
-      // Prepare every replacement first, so a missing rate changes nothing.
-      for (final expense in expenses) {
-        final sourceRate = values[expense.currency];
-        if (sourceRate == null || sourceRate <= 0 || !sourceRate.isFinite) {
-          throw Exception(
-            'Exchange rates are unavailable for ${expense.currency}.',
-          );
-        }
-        final converted = convert(
-          expense.amount,
-          expense.currency,
-          newProfile.homeCurrency,
-          values,
-        );
-        recalculatedTotal += converted;
-        if (!converted.isFinite || !recalculatedTotal.isFinite) {
-          throw Exception('The converted amount is too large.');
-        }
-        recalculated.add(
-          Expense(
-            id: expense.id,
-            title: expense.title,
-            amount: expense.amount,
-            currency: expense.currency,
-            category: expense.category,
-            date: expense.date,
-            rateUsed: convert(
-              1,
-              expense.currency,
-              newProfile.homeCurrency,
-              values,
-            ),
-            convertedAmount: converted,
-          ),
-        );
-      }
-      expenses.clear();
-      expenses.addAll(recalculated);
-    }
-    userProfile = newProfile;
+  void _saveAndNotify() {
     save();
     notifyListeners();
   }
 
+  void updateProfile(UserProfile newProfile) {
+    if (newProfile.homeCurrency != userProfile.homeCurrency) {
+      // Calculate every replacement first, so a missing rate changes nothing.
+      final updated = _recalculateExpenses(newProfile.homeCurrency);
+      expenses.clear();
+      expenses.addAll(updated);
+    }
+    userProfile = newProfile;
+    _saveAndNotify();
+  }
+
+  List<Expense> _recalculateExpenses(String home) {
+    final values = rates?.rates;
+    if (values == null) {
+      throw Exception('Load exchange rates before changing the home currency.');
+    }
+    if (!isValidRate(values[home])) {
+      throw Exception(
+        'Exchange rates are unavailable for the new home currency.',
+      );
+    }
+
+    final updated = <Expense>[];
+    double total = 0;
+    for (final expense in expenses) {
+      final from = expense.currency;
+      if (!isValidRate(values[from])) {
+        throw Exception('Exchange rates are unavailable for $from.');
+      }
+      final converted = convert(expense.amount, from, home, values);
+      total += converted;
+      if (!total.isFinite) {
+        throw Exception('The converted amount is too large.');
+      }
+      updated.add(
+        expense.withConversion(
+          rate: convert(1, from, home, values),
+          converted: converted,
+        ),
+      );
+    }
+    return updated;
+  }
+
+  Expense createExpense({
+    required String title,
+    required double amount,
+    required String currency,
+    required String category,
+    required DateTime date,
+  }) {
+    final home = userProfile.homeCurrency;
+    final values = rates?.rates;
+    if (values == null) throw ArgumentError('Exchange rates unavailable');
+    final converted = convert(amount, currency, home, values);
+    if (!(totalFor(expenses) + converted).isFinite) {
+      throw StateError('The expense total is too large to save.');
+    }
+
+    return Expense(
+      id: _nextExpenseId(),
+      title: title.trim(),
+      amount: amount,
+      currency: currency,
+      category: category,
+      date: DateTime(date.year, date.month, date.day),
+      rateUsed: values[home]! / values[currency]!,
+      convertedAmount: double.parse(converted.toStringAsFixed(2)),
+    );
+  }
+
+  String _nextExpenseId() {
+    int id = DateTime.now().microsecondsSinceEpoch;
+    while (expenses.any((expense) => expense.id == id.toString())) {
+      id++;
+    }
+    return id.toString();
+  }
+
   void clearExpenses() {
     expenses.clear();
-    save();
-    notifyListeners();
+    _saveAndNotify();
   }
 
   void _checkExpenseTotal(Expense expense) {
@@ -208,16 +219,14 @@ class AppState extends ChangeNotifier {
   void addExpense(Expense expense) {
     _checkExpenseTotal(expense);
     expenses.add(expense);
-    save();
-    notifyListeners();
+    _saveAndNotify();
   }
 
   RemovedExpense? removeExpense(String id) {
     final index = expenses.indexWhere((expense) => expense.id == id);
     if (index == -1) return null;
     final expense = expenses.removeAt(index);
-    save();
-    notifyListeners();
+    _saveAndNotify();
     return RemovedExpense(expense, index);
   }
 
@@ -226,17 +235,20 @@ class AppState extends ChangeNotifier {
     if (expenses.any((item) => item.id == expense.id)) return;
     _checkExpenseTotal(expense);
     expenses.insert(index.clamp(0, expenses.length), expense);
-    save();
-    notifyListeners();
+    _saveAndNotify();
   }
 
   List<Expense> get expensesSortedNewestFirst {
+    final positions = <Expense, int>{};
+    for (int index = 0; index < expenses.length; index++) {
+      positions[expenses[index]] = index;
+    }
     final sorted = List<Expense>.from(expenses);
     sorted.sort((a, b) {
       final dateOrder = b.date.compareTo(a.date);
       if (dateOrder != 0) return dateOrder;
       // Most dates have no time. Put the last-added item first on the same day.
-      return expenses.indexOf(b).compareTo(expenses.indexOf(a));
+      return positions[b]!.compareTo(positions[a]!);
     });
     return sorted;
   }
@@ -269,6 +281,15 @@ class AppState extends ChangeNotifier {
     return result;
   }
 
+  List<String> currenciesIncluding(List<String> selected) {
+    final codes = currencies;
+    // Keep selections visible when a refresh omits one of their rates.
+    for (final code in selected) {
+      if (!codes.contains(code)) codes.add(code);
+    }
+    return codes;
+  }
+
   Future<void> loadRates() async {
     // Ignore repeated taps while a request is already running.
     if (_requestInProgress || _disposed) return;
@@ -293,50 +314,19 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  bool _isThisMonth(Expense expense, DateTime now) {
-    return expense.date.year == now.year && expense.date.month == now.month;
+  BudgetSummary get monthlySummary {
+    return BudgetSummary.forMonth(
+      DateTime.now(),
+      userProfile.monthlyBudget,
+      expenses,
+    );
   }
 
-  double get totalSpent {
-    final now = DateTime.now();
-    double total = 0;
-    for (final expense in expenses) {
-      if (_isThisMonth(expense, now)) total += expense.convertedAmount;
-    }
-    return total;
-  }
-
-  double get remaining => userProfile.monthlyBudget - totalSpent;
-
-  double get percentSpent {
-    if (userProfile.monthlyBudget <= 0) {
-      return 0;
-    }
-    final percent = totalSpent / userProfile.monthlyBudget * 100;
-    return percent.isFinite ? percent : double.maxFinite;
-  }
-
-  BudgetStatus get budgetStatus {
-    if (percentSpent < 75) {
-      return const BudgetStatus('On track', AppColors.onTrack);
-    }
-    if (percentSpent <= 100) {
-      return const BudgetStatus('Near limit', AppColors.nearLimit);
-    }
-    return const BudgetStatus('Over budget', AppColors.overBudget);
-  }
-
-  Map<String, double> get spentByCategory {
-    final now = DateTime.now();
-    final totals = <String, double>{};
-    for (final expense in expenses) {
-      if (_isThisMonth(expense, now)) {
-        totals[expense.category] =
-            (totals[expense.category] ?? 0) + expense.convertedAmount;
-      }
-    }
-    return totals;
-  }
+  double get totalSpent => monthlySummary.totalSpent;
+  double get remaining => monthlySummary.remaining;
+  double get percentSpent => monthlySummary.percentSpent;
+  BudgetStatus get budgetStatus => monthlySummary.status;
+  Map<String, double> get spentByCategory => monthlySummary.spentByCategory;
 
   @override
   void dispose() {

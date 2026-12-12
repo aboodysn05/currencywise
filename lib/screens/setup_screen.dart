@@ -29,11 +29,13 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Future<void> _save() async {
     if (_saving || !_formKey.currentState!.validate()) return;
+    final budget = Validators.positiveNumber(_budget.text);
+    if (budget == null) return;
     setState(() => _saving = true);
     final profile = UserProfile(
       name: _name.text.trim(),
       homeCurrency: 'JOD',
-      monthlyBudget: double.parse(_budget.text.trim()),
+      monthlyBudget: budget,
     );
     final saved = await widget.appState.completeSetup(profile);
     if (!mounted) return;
@@ -57,53 +59,52 @@ class _SetupScreenState extends State<SetupScreen> {
               constraints: const BoxConstraints(
                 maxWidth: AppSizes.formMaxWidth,
               ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Welcome to CurrencyWise',
-                      style: AppTextStyles.title,
-                    ),
-                    const SizedBox(height: AppSizes.space),
-                    const Text(
-                      'You can change your name, budget and home currency later in Budget Settings.',
-                      style: AppTextStyles.body,
-                    ),
-                    const SizedBox(height: AppSizes.sectionGap),
-                    TextFormField(
-                      controller: _name,
-                      enabled: !_saving,
-                      decoration: const InputDecoration(labelText: 'Name'),
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      validator: Validators.name,
-                    ),
-                    const SizedBox(height: AppSizes.padding),
-                    TextFormField(
-                      controller: _budget,
-                      enabled: !_saving,
-                      decoration: const InputDecoration(
-                        labelText: 'Monthly budget (JOD)',
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      validator: Validators.budget,
-                      onFieldSubmitted: (_) => _save(),
-                    ),
-                    const SizedBox(height: AppSizes.sectionGap),
-                    FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: Text(_saving ? 'Saving…' : 'Get Started'),
-                    ),
-                  ],
-                ),
-              ),
+              child: _buildForm(),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildForm() {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Welcome to CurrencyWise', style: AppTextStyles.title),
+          const SizedBox(height: AppSizes.space),
+          const Text(
+            'You can change your name, budget and home currency later in Budget Settings.',
+            style: AppTextStyles.body,
+          ),
+          const SizedBox(height: AppSizes.sectionGap),
+          TextFormField(
+            controller: _name,
+            enabled: !_saving,
+            decoration: const InputDecoration(labelText: 'Name'),
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            validator: Validators.name,
+          ),
+          const SizedBox(height: AppSizes.padding),
+          TextFormField(
+            controller: _budget,
+            enabled: !_saving,
+            decoration: const InputDecoration(
+              labelText: 'Monthly budget (JOD)',
+            ),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: Validators.budget,
+            onFieldSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: AppSizes.sectionGap),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'Saving…' : 'Get Started'),
+          ),
+        ],
       ),
     );
   }

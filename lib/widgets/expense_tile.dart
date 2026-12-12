@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/expense.dart';
 import '../utils/constants.dart';
+import '../utils/currency_format.dart';
 import '../utils/date_format.dart';
 import 'expense_category_icon.dart';
 
@@ -53,14 +54,14 @@ class ExpenseTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '${expense.convertedAmount.toStringAsFixed(2)} $homeCurrency',
+                      formatMoney(expense.convertedAmount, homeCurrency),
                       textAlign: TextAlign.end,
                       style: AppTextStyles.body.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
-                      '${expense.amount.toStringAsFixed(2)} ${expense.currency}',
+                      formatMoney(expense.amount, expense.currency),
                       textAlign: TextAlign.end,
                       style: AppTextStyles.label,
                     ),

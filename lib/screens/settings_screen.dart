@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/design_icon.dart';
-
 import '../models/user_profile.dart';
 import '../state/app_state.dart';
 import '../utils/constants.dart';
-import '../widgets/labeled_field.dart';
-import '../utils/navigation.dart';
 import '../utils/validators.dart';
-import '../widgets/app_drawer.dart';
+import '../widgets/currency_fields.dart';
+import '../widgets/delete_button.dart';
+import '../widgets/drawer_scaffold.dart';
+import '../widgets/labeled_field.dart';
+import '../widgets/screen_content.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.appState});
@@ -47,12 +47,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
+    final budget = Validators.positiveNumber(_budgetController.text);
+    if (budget == null) return;
     try {
       widget.appState.updateProfile(
         UserProfile(
           name: _nameController.text.trim(),
           homeCurrency: _homeCurrency,
-          monthlyBudget: double.parse(_budgetController.text.trim()),
+          monthlyBudget: budget,
         ),
       );
       final messenger = ScaffoldMessenger.of(context);
@@ -67,26 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _clearExpenses() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Clear all expenses?'),
-        content: const Text('This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.overBudget),
-            child: const Text('Clear'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+  void _clearExpenses() {
     widget.appState.clearExpenses();
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
@@ -97,209 +80,109 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.appState,
-      builder: (context, child) {
-        final state = widget.appState;
-        final codes = state.currencies;
-        if (!codes.contains(_homeCurrency)) codes.add(_homeCurrency);
-        return Scaffold(
-          appBar: AppBar(
-            leading: Builder(
-              builder: (context) => IconButton(
-                tooltip: 'Open navigation menu',
-                icon: const DesignIcon(Icons.menu),
-                onPressed: () => Scaffold.of(context).openDrawer(),
-              ),
-            ),
-            title: const Text('Budget Settings'),
+    return DrawerScaffold(
+      appState: widget.appState,
+      title: 'Budget Settings',
+      bodyBuilder: (context) => ScreenForm(
+        formKey: _formKey,
+        children: [
+          const Text('Make it your own.', style: AppTextStyles.title),
+          const SizedBox(height: AppSizes.space),
+          Text(
+            'Your budget, your home currency.',
+            style: AppTextStyles.body.copyWith(color: AppColors.secondaryText),
           ),
-          drawer: AppDrawer(
-            profile: state.userProfile,
-            currentItem: 'Budget Settings',
-            onAddExpense: () => openAddExpense(context, state),
+          const SizedBox(height: AppSizes.padding),
+          _buildProfileCard(),
+          const SizedBox(height: AppSizes.padding),
+          SaveButton(label: 'Save settings', onPressed: _save),
+          const SizedBox(height: AppSizes.padding),
+          _buildClearCard(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileCard() {
+    return SectionCard(
+      children: [
+        LabeledField(
+          label: 'Name',
+          child: TextFormField(
+            key: const ValueKey('Name'),
+            controller: _nameController,
+            decoration: const InputDecoration(),
+            validator: Validators.name,
           ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSizes.sectionGap,
-                AppSizes.padding,
-                AppSizes.sectionGap,
-                AppSizes.sectionGap,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppSizes.detailsMaxWidth,
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          'Make it your own.',
-                          style: AppTextStyles.title,
-                        ),
-                        const SizedBox(height: AppSizes.space),
-                        Text(
-                          'Your budget, your home currency.',
-                          style: AppTextStyles.body.copyWith(
-                            color: AppColors.secondaryText,
-                          ),
-                        ),
-                        const SizedBox(height: AppSizes.padding),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSizes.cardPadding),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                LabeledField(
-                                  label: 'Name',
-                                  child: TextFormField(
-                                    key: const ValueKey('Name'),
-                                    controller: _nameController,
-                                    decoration: const InputDecoration(),
-                                    validator: Validators.name,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSizes.sectionGap),
-                                LabeledField(
-                                  label: 'Home currency',
-                                  child: DropdownButtonFormField<String>(
-                                    icon: const DesignIcon(
-                                      Icons.keyboard_arrow_down,
-                                    ),
-                                    initialValue: _homeCurrency,
-                                    isExpanded: true,
-                                    decoration: InputDecoration(
-                                      helperMaxLines: 3,
-                                      helperText: state.canChangeHomeCurrency
-                                          ? null
-                                          : 'Connect to the internet to change the home currency',
-                                    ),
-                                    items: [
-                                      for (final code in codes)
-                                        DropdownMenuItem(
-                                          value: code,
-                                          child: Text(code),
-                                        ),
-                                    ],
-                                    validator: Validators.currency,
-                                    onChanged: !state.canChangeHomeCurrency
-                                        ? null
-                                        : (value) {
-                                            if (value != null) {
-                                              setState(
-                                                () => _homeCurrency = value,
-                                              );
-                                            }
-                                          },
-                                  ),
-                                ),
-                                if (_homeCurrency !=
-                                    state.userProfile.homeCurrency) ...[
-                                  const SizedBox(height: AppSizes.space),
-                                  const Text(
-                                    'Existing expenses will be recalculated with the latest rates.',
-                                    style: AppTextStyles.label,
-                                  ),
-                                ],
-                                if (!state.canChangeHomeCurrency)
-                                  TextButton(
-                                    onPressed:
-                                        state.ratesStatus == RatesStatus.loading
-                                        ? null
-                                        : state.loadRates,
-                                    child: Text(
-                                      state.ratesStatus == RatesStatus.loading
-                                          ? 'Loading exchange rates...'
-                                          : 'Retry',
-                                    ),
-                                  ),
-                                const SizedBox(height: AppSizes.sectionGap),
-                                LabeledField(
-                                  label: 'Monthly budget',
-                                  child: TextFormField(
-                                    key: const ValueKey('Monthly budget'),
-                                    controller: _budgetController,
-                                    decoration: const InputDecoration(
-                                      errorMaxLines: 2,
-                                    ),
-                                    keyboardType:
-                                        const TextInputType.numberWithOptions(
-                                          decimal: true,
-                                        ),
-                                    validator: Validators.budget,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSizes.space),
-                                const Text(
-                                  'Your budget resets at the start of each month.',
-                                  style: AppTextStyles.label,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSizes.padding),
-                        FilledButton(
-                          onPressed: _save,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(
-                              AppSizes.touchTarget,
-                            ),
-                          ),
-                          child: const Text('Save settings'),
-                        ),
-                        const SizedBox(height: AppSizes.padding),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSizes.cardPadding),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const Text(
-                                  'Start fresh',
-                                  style: AppTextStyles.value,
-                                ),
-                                const SizedBox(height: AppSizes.space),
-                                Text(
-                                  'Permanently remove your expense history. Your budget settings will stay.',
-                                  style: AppTextStyles.body.copyWith(
-                                    color: AppColors.secondaryText,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSizes.padding),
-                                OutlinedButton.icon(
-                                  icon: const DesignIcon(Icons.delete_outline),
-                                  onPressed: _clearExpenses,
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.overBudget,
-                                    side: const BorderSide(
-                                      color: AppColors.overBudget,
-                                    ),
-                                    minimumSize: const Size.fromHeight(
-                                      AppSizes.touchTarget,
-                                    ),
-                                  ),
-                                  label: const Text('Clear all expenses'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        ),
+        const SizedBox(height: AppSizes.sectionGap),
+        _buildHomeCurrency(),
+        const SizedBox(height: AppSizes.sectionGap),
+        AmountField(
+          label: 'Monthly budget',
+          controller: _budgetController,
+          validator: Validators.budget,
+        ),
+        const SizedBox(height: AppSizes.space),
+        const Text(
+          'Your budget resets at the start of each month.',
+          style: AppTextStyles.label,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHomeCurrency() {
+    final state = widget.appState;
+    final loading = state.ratesStatus == RatesStatus.loading;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CurrencyField(
+          label: 'Home currency',
+          value: _homeCurrency,
+          codes: state.currenciesIncluding([_homeCurrency]),
+          helperText: state.canChangeHomeCurrency
+              ? null
+              : 'Connect to the internet to change the home currency',
+          onChanged: state.canChangeHomeCurrency
+              ? (code) => setState(() => _homeCurrency = code)
+              : null,
+        ),
+        if (_homeCurrency != state.userProfile.homeCurrency) ...[
+          const SizedBox(height: AppSizes.space),
+          const Text(
+            'Existing expenses will be recalculated with the latest rates.',
+            style: AppTextStyles.label,
           ),
-        );
-      },
+        ],
+        if (!state.canChangeHomeCurrency)
+          TextButton(
+            onPressed: loading ? null : state.loadRates,
+            child: Text(loading ? 'Loading exchange rates...' : 'Retry'),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildClearCard() {
+    return SectionCard(
+      children: [
+        const Text('Start fresh', style: AppTextStyles.value),
+        const SizedBox(height: AppSizes.space),
+        Text(
+          'Permanently remove your expense history. Your budget settings will stay.',
+          style: AppTextStyles.body.copyWith(color: AppColors.secondaryText),
+        ),
+        const SizedBox(height: AppSizes.padding),
+        DeleteButton(
+          label: 'Clear all expenses',
+          question: 'Clear all expenses?',
+          warning: 'This cannot be undone.',
+          confirmLabel: 'Clear',
+          onConfirmed: _clearExpenses,
+        ),
+      ],
     );
   }
 }

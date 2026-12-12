@@ -1,7 +1,3 @@
-//This file contains validation functions for various input fields in the application, 
-//such as name, budget, title, amount, currency, category, and date. 
-//Each function checks the validity of the input and returns an error message 
-//if the input is invalid or null if it is valid.
 class Validators {
   static String? name(String? value) {
     final text = value?.trim() ?? '';
@@ -9,22 +5,30 @@ class Validators {
     return null;
   }
 
-  static bool _isPositiveNumber(String? value) {
+  // Accept ordinary decimals, excluding exponents and special values.
+  static final _decimal = RegExp(r'^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$');
+
+  static double? positiveNumber(String? value) {
     final text = value?.trim() ?? '';
+    if (!_decimal.hasMatch(text)) return null;
     final number = double.tryParse(text);
-    return RegExp(r'^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$').hasMatch(text) &&
-        number != null &&
-        number.isFinite &&
-        number > 0;
+    if (number == null || !number.isFinite || number <= 0) return null;
+    return number;
+  }
+
+  static double? expenseAmount(String? value) {
+    final number = positiveNumber(value);
+    if (number == null || number > 1000000) return null;
+    return number;
   }
 
   static String? budget(String? value) {
-    if (!_isPositiveNumber(value)) return 'Budget must be greater than 0.';
+    if (positiveNumber(value) == null) return 'Budget must be greater than 0.';
     return null;
   }
 
   static String? converterAmount(String? value) {
-    if (!_isPositiveNumber(value)) return 'Enter an amount greater than 0.';
+    if (positiveNumber(value) == null) return 'Enter an amount greater than 0.';
     return null;
   }
 
@@ -37,15 +41,7 @@ class Validators {
   }
 
   static String? amount(String? value) {
-    final text = value?.trim() ?? '';
-    final number = double.tryParse(text);
-    // Accept ordinary decimal amounts, not exponents or special values.
-    final decimal = RegExp(r'^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$');
-    if (!decimal.hasMatch(text) ||
-        number == null ||
-        !number.isFinite ||
-        number <= 0 ||
-        number > 1000000) {
+    if (expenseAmount(value) == null) {
       return 'Enter a valid amount greater than 0.';
     }
     return null;

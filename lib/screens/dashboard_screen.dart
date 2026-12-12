@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/design_icon.dart';
-
+import '../models/budget_summary.dart';
 import '../state/app_state.dart';
 import '../utils/constants.dart';
-import '../utils/navigation.dart';
-import '../widgets/app_drawer.dart';
+import '../widgets/drawer_scaffold.dart';
+import '../widgets/screen_content.dart';
 import '../widgets/category_spending_row.dart';
 import '../widgets/rates_banner.dart';
 import '../widgets/summary_card.dart';
@@ -31,151 +30,116 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.appState,
-      builder: (context, child) {
-        final state = widget.appState;
-        final profile = state.userProfile;
-        final summary = Column(
-          children: [
-            SummaryCard(
-              budget: profile.monthlyBudget,
-              spent: state.totalSpent,
-              remaining: state.remaining,
-              currency: profile.homeCurrency,
-              percent: state.percentSpent,
-              status: state.budgetStatus,
-            ),
-            const SizedBox(height: AppSizes.padding),
-            RatesBanner(
-              status: state.ratesStatus,
-              rates: state.rates,
-              onRefresh: state.loadRates,
-            ),
-          ],
-        );
-        final categories = Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSizes.padding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Spending by category',
-                        style: AppTextStyles.value,
-                      ),
-                    ),
-                    Text(profile.homeCurrency, style: AppTextStyles.label),
-                  ],
+    return DrawerScaffold(
+      appState: widget.appState,
+      title: 'CurrencyWise',
+      drawerItem: 'Dashboard',
+      showAddExpense: true,
+      showRefresh: true,
+      bodyBuilder: (context) => LayoutBuilder(
+        builder: (context, constraints) => _buildContent(constraints.maxWidth),
+      ),
+    );
+  }
+
+  Widget _buildContent(double width) {
+    final state = widget.appState;
+    final profile = state.userProfile;
+    final budget = state.monthlySummary;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSizes.sectionGap,
+        vertical: AppSizes.padding,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Hello, ${profile.name}', style: AppTextStyles.title),
+              const SizedBox(height: AppSizes.smallGap),
+              Text(
+                'A little clarity for your student life.',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.secondaryText,
                 ),
-                for (final entry in state.spentByCategory.entries)
-                  CategorySpendingRow(
-                    category: entry.key,
-                    amount: entry.value,
-                    total: state.totalSpent,
-                    currency: profile.homeCurrency,
-                  ),
-              ],
-            ),
-          ),
-        );
-        return Scaffold(
-          appBar: AppBar(
-            leading: Builder(
-              builder: (context) => IconButton(
-                tooltip: 'Open navigation menu',
-                icon: const DesignIcon(Icons.menu),
-                onPressed: () => Scaffold.of(context).openDrawer(),
               ),
-            ),
-            title: const Text('CurrencyWise', style: AppTextStyles.title),
-            centerTitle: false,
-            toolbarHeight: AppSizes.appBarHeight,
-            backgroundColor: AppColors.background,
-            scrolledUnderElevation: AppSizes.flatElevation,
-            actions: [
-              IconButton(
-                tooltip: 'Refresh exchange rates',
-                onPressed: state.ratesStatus == RatesStatus.loading
-                    ? null
-                    : state.loadRates,
-                color: AppColors.primary,
-                icon: const DesignIcon(Icons.refresh),
+              const SizedBox(height: AppSizes.padding),
+              _buildCards(budget, width),
+              // Leave room to scroll the last row above the add button.
+              const SizedBox(
+                height: AppSizes.touchTarget + AppSizes.sectionGap,
               ),
             ],
           ),
-          drawer: AppDrawer(
-            profile: profile,
-            onAddExpense: () => openAddExpense(context, state),
-          ),
-          floatingActionButton: FloatingActionButton(
-            tooltip: 'Add expense',
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.surface,
-            elevation: AppSizes.fabElevation,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSizes.fabRadius),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCards(BudgetSummary budget, double width) {
+    final summary = _buildSummary(budget);
+    final categories = _buildCategories(budget);
+    if (width >= AppSizes.wideBreakpoint) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: AppSizes.summaryFlex, child: summary),
+          const SizedBox(width: AppSizes.padding),
+          Expanded(flex: AppSizes.categoriesFlex, child: categories),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        summary,
+        const SizedBox(height: AppSizes.padding),
+        categories,
+      ],
+    );
+  }
+
+  Widget _buildSummary(BudgetSummary budget) {
+    final state = widget.appState;
+    final profile = state.userProfile;
+    return Column(
+      children: [
+        SummaryCard(summary: budget, currency: profile.homeCurrency),
+        const SizedBox(height: AppSizes.padding),
+        RatesBanner(
+          status: state.ratesStatus,
+          rates: state.rates,
+          onRefresh: state.loadRates,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategories(BudgetSummary budget) {
+    final state = widget.appState;
+    final profile = state.userProfile;
+    return SectionCard(
+      padding: AppSizes.padding,
+      alignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('Spending by category', style: AppTextStyles.value),
             ),
-            onPressed: () => openAddExpense(context, state),
-            child: const DesignIcon(Icons.add),
+            Text(profile.homeCurrency, style: AppTextStyles.label),
+          ],
+        ),
+        for (final entry in budget.spentByCategory.entries)
+          CategorySpendingRow(
+            category: entry.key,
+            amount: entry.value,
+            total: budget.totalSpent,
+            currency: profile.homeCurrency,
           ),
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSizes.sectionGap,
-                  vertical: AppSizes.padding,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: AppSizes.maxContentWidth,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Hello, ${profile.name}',
-                          style: AppTextStyles.title,
-                        ),
-                        const SizedBox(height: AppSizes.smallGap),
-                        Text(
-                          'A little clarity for your student life.',
-                          style: AppTextStyles.body.copyWith(
-                            color: AppColors.secondaryText,
-                          ),
-                        ),
-                        const SizedBox(height: AppSizes.padding),
-                        if (constraints.maxWidth >= AppSizes.wideBreakpoint)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(flex: 21, child: summary),
-                              const SizedBox(width: AppSizes.padding),
-                              Expanded(flex: 23, child: categories),
-                            ],
-                          )
-                        else ...[
-                          summary,
-                          const SizedBox(height: AppSizes.padding),
-                          categories,
-                        ],
-                        // Leave room to scroll the last row above the add button.
-                        const SizedBox(
-                          height: AppSizes.touchTarget + AppSizes.sectionGap,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
+      ],
     );
   }
 }

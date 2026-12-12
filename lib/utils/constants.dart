@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class AppColors {
+  static const transparent = Colors.transparent;
   static const border = Color(0xFFDCE5E5);
   static const shadow = Color(0x0A001F1F);
   static const primary = Color(0xFF0B6E6E);
@@ -55,6 +56,8 @@ class AppSizes {
   static const expenseListMaxWidth = 700.0;
   static const detailsMaxWidth = 500.0;
   static const formMaxWidth = 560.0;
+  static const summaryFlex = 21;
+  static const categoriesFlex = 23;
   static const wideBreakpoint = 700.0;
   static const maxContentWidth = 1100.0;
 }
@@ -99,21 +102,6 @@ class AppTextStyles {
     color: AppColors.surface,
   );
 }
-
-const monthNames = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
-];
 
 const expenseCategories = [
   'Food',

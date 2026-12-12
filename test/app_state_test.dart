@@ -169,6 +169,41 @@ void main() {
     expect(state.userProfile, same(profile));
     expect(state.expenses, original);
   });
+  test('monthly totals and status include the exact 75% and 100% limits', () {
+    state.clearExpenses();
+    state.updateProfile(
+      const UserProfile(name: 'Omar', homeCurrency: 'JOD', monthlyBudget: 100),
+    );
+    final now = DateTime.now();
+    void spend(String id, double amount, DateTime date) {
+      state.addExpense(
+        Expense(
+          id: id,
+          title: 'Lunch',
+          amount: amount,
+          currency: 'JOD',
+          category: 'Food',
+          date: date,
+          rateUsed: 1,
+          convertedAmount: amount,
+        ),
+      );
+    }
+
+    spend('previous', 200, DateTime(now.year, now.month - 1));
+    spend('first', 74, now);
+    expect(state.budgetStatus.label, 'On track');
+    spend('second', 1, now);
+    expect(state.budgetStatus.label, 'Near limit');
+    spend('third', 25, now);
+    expect(state.remaining, 0);
+    expect(state.budgetStatus.label, 'Near limit');
+    spend('fourth', 1, now);
+    expect(state.totalSpent, 101);
+    expect(state.spentByCategory, {'Food': 101});
+    expect(state.budgetStatus.label, 'Over budget');
+  });
+
   test('clearExpenses empties the list and notifies listeners', () {
     int notifications = 0;
     state.addListener(() => notifications++);

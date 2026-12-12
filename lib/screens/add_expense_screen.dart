@@ -1,15 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/design_icon.dart';
-
-import '../models/expense.dart';
 import '../state/app_state.dart';
 import '../utils/constants.dart';
-import '../widgets/labeled_field.dart';
 import '../utils/currency_converter.dart';
-import '../utils/validators.dart';
+import '../utils/currency_format.dart';
 import '../utils/date_format.dart';
+import '../utils/validators.dart';
 import '../widgets/category_chips.dart';
+import '../widgets/currency_fields.dart';
+import '../widgets/design_icon.dart';
+import '../widgets/labeled_field.dart';
+import '../widgets/rates_banner.dart';
+import '../widgets/screen_content.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   const AddExpenseScreen({super.key, required this.appState});
@@ -64,97 +66,63 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     });
   }
 
-  bool get _hasRequiredRates {
-    final rates = widget.appState.rates?.rates;
-    final home = widget.appState.userProfile.homeCurrency;
-    if (rates == null) return false;
-    try {
-      convert(1, _currency, home, rates);
-      return true;
-    } on ArgumentError {
-      return false;
-    }
+  ConversionPreview get _preview {
+    final state = widget.appState;
+    return previewConversion(
+      Validators.expenseAmount(_amountController.text),
+      _currency,
+      state.userProfile.homeCurrency,
+      state.rates?.rates,
+    );
   }
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
-    if (!_hasRequiredRates) return;
+    final amount = Validators.expenseAmount(_amountController.text);
+    if (amount == null || _preview.rate == null) return;
 
-    final state = widget.appState;
-    final rates = state.rates!.rates;
-    final home = state.userProfile.homeCurrency;
-    final amount = double.parse(_amountController.text.trim());
-    late double converted;
     try {
-      converted = convert(amount, _currency, home, rates);
+      final expense = widget.appState.createExpense(
+        title: _titleController.text,
+        amount: amount,
+        currency: _currency,
+        category: _category!,
+        date: _date,
+      );
+      // The caller adds the result once the route closes.
+      Navigator.pop(context, expense);
     } on ArgumentError {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Exchange rates unavailable for this amount.'),
         ),
       );
-      return;
+    } on StateError catch (error) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
-    if (!(state.totalFor(state.expenses) + converted).isFinite) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('The expense total is too large to save.'),
-        ),
-      );
-      return;
-    }
-    // A timestamp gives each new expense its own ID; also check existing IDs.
-    var id = DateTime.now().microsecondsSinceEpoch;
-    while (state.expenses.any((expense) => expense.id == id.toString())) {
-      id++;
-    }
-    final expense = Expense(
-      id: id.toString(),
-      title: _titleController.text.trim(),
-      amount: amount,
-      currency: _currency,
-      category: _category!,
-      date: DateTime(_date.year, _date.month, _date.day),
-      rateUsed: rates[home]! / rates[_currency]!,
-      convertedAmount: double.parse(converted.toStringAsFixed(2)),
-    );
-    // The caller adds the result, so saving cannot add it twice.
-    Navigator.pop(context, expense);
   }
 
-  Widget _conversionPreview() {
+  Widget _conversionPreview(ConversionPreview preview) {
     final state = widget.appState;
     final home = state.userProfile.homeCurrency;
-    if (!_hasRequiredRates) {
+    if (preview.rate == null) {
       return Row(
         children: [
           const Expanded(child: Text('Exchange rates unavailable')),
           if (state.ratesStatus == RatesStatus.loading)
-            const SizedBox(
-              width: AppSizes.spinner,
-              height: AppSizes.spinner,
-              child: CircularProgressIndicator(
-                strokeWidth: AppSizes.spinnerStroke,
-              ),
-            )
+            const RatesSpinner()
           else
             TextButton(onPressed: state.loadRates, child: const Text('Retry')),
         ],
       );
     }
-    if (_currency == home ||
-        Validators.amount(_amountController.text) != null) {
-      return const SizedBox.shrink();
-    }
-    final amount = double.parse(_amountController.text.trim());
-    late double converted;
-    try {
-      converted = convert(amount, _currency, home, state.rates!.rates);
-    } on ArgumentError {
-      return const Text('Exchange rates unavailable for this amount.');
-    }
+    if (_currency == home) return const SizedBox.shrink();
+    if (preview.error != null) return Text(preview.error!);
+    final converted = preview.amount;
+    if (converted == null) return const SizedBox.shrink();
     return Text(
-      '≈ ${converted.toStringAsFixed(2)} $home',
+      '≈ ${formatMoney(converted, home)}',
       style: AppTextStyles.value.copyWith(color: AppColors.primary),
     );
   }
@@ -164,152 +132,113 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, child) {
-        final currencies = widget.appState.currencies;
-        // Keep the current choice visible if a refresh stops providing its rate.
-        if (!currencies.contains(_currency)) currencies.add(_currency);
+        final preview = _preview;
         return Scaffold(
           appBar: AppBar(title: const Text('Add Expense')),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSizes.sectionGap,
-                AppSizes.padding,
-                AppSizes.sectionGap,
-                AppSizes.sectionGap,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppSizes.formMaxWidth,
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'The little things add up.',
-                          style: AppTextStyles.body.copyWith(
-                            color: AppColors.secondaryText,
-                          ),
-                        ),
-                        const SizedBox(height: AppSizes.padding),
-                        LabeledField(
-                          label: 'Title',
-                          child: TextFormField(
-                            key: const ValueKey('Title'),
-                            controller: _titleController,
-                            decoration: const InputDecoration(errorMaxLines: 2),
-                            textCapitalization: TextCapitalization.sentences,
-                            textInputAction: TextInputAction.next,
-                            validator: Validators.title,
-                          ),
-                        ),
-                        const SizedBox(height: AppSizes.padding),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: LabeledField(
-                                label: 'Amount',
-                                child: TextFormField(
-                                  key: const ValueKey('Amount'),
-                                  controller: _amountController,
-                                  decoration: const InputDecoration(),
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                        decimal: true,
-                                      ),
-                                  textInputAction: TextInputAction.done,
-                                  validator: Validators.amount,
-                                  onChanged: (_) => setState(() {}),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: AppSizes.iconGap),
-                            Expanded(
-                              child: LabeledField(
-                                label: 'Currency',
-                                child: DropdownButtonFormField<String>(
-                                  icon: const DesignIcon(
-                                    Icons.keyboard_arrow_down,
-                                  ),
-                                  initialValue: _currency,
-                                  isExpanded: true,
-                                  decoration: const InputDecoration(),
-                                  items: [
-                                    for (final code in currencies)
-                                      DropdownMenuItem(
-                                        value: code,
-                                        child: Text(code),
-                                      ),
-                                  ],
-                                  validator: Validators.currency,
-                                  onChanged: (value) {
-                                    if (value != null) {
-                                      setState(() => _currency = value);
-                                    }
-                                  },
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSizes.space),
-                        _conversionPreview(),
-                        const SizedBox(height: AppSizes.sectionGap),
-                        FormField<String>(
-                          validator: Validators.category,
-                          builder: (field) => CategoryChips(
-                            selectedCategory: _category,
-                            errorText: field.errorText,
-                            onSelected: (value) {
-                              field.didChange(value);
-                              setState(() => _category = value);
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: AppSizes.padding),
-                        LabeledField(
-                          label: 'Date',
-                          child: TextFormField(
-                            key: const ValueKey('Date'),
-                            controller: _dateController,
-                            readOnly: true,
-                            decoration: const InputDecoration(
-                              suffixIcon: DesignIcon(
-                                Icons.calendar_today_outlined,
-                              ),
-                            ),
-                            onTap: _chooseDate,
-                            validator: (_) => Validators.date(_date),
-                          ),
-                        ),
-                        const SizedBox(height: AppSizes.sectionGap),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(
-                              AppSizes.touchTarget,
-                            ),
-                          ),
-                          onPressed: _hasRequiredRates ? _save : null,
-                          child: const Text('Save'),
-                        ),
-                        const SizedBox(height: AppSizes.space),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancel'),
-                        ),
-                      ],
-                    ),
-                  ),
+          body: ScreenForm(
+            formKey: _formKey,
+            maxWidth: AppSizes.formMaxWidth,
+            children: [
+              Text(
+                'The little things add up.',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.secondaryText,
                 ),
               ),
-            ),
+              const SizedBox(height: AppSizes.padding),
+              _buildTitle(),
+              const SizedBox(height: AppSizes.padding),
+              _buildAmount(),
+              const SizedBox(height: AppSizes.space),
+              _conversionPreview(preview),
+              const SizedBox(height: AppSizes.sectionGap),
+              _buildCategories(),
+              const SizedBox(height: AppSizes.padding),
+              _buildDate(),
+              const SizedBox(height: AppSizes.sectionGap),
+              SaveButton(
+                label: 'Save',
+                onPressed: preview.rate != null ? _save : null,
+              ),
+              const SizedBox(height: AppSizes.space),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+            ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildTitle() {
+    return LabeledField(
+      label: 'Title',
+      child: TextFormField(
+        key: const ValueKey('Title'),
+        controller: _titleController,
+        decoration: const InputDecoration(errorMaxLines: 2),
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.next,
+        validator: Validators.title,
+      ),
+    );
+  }
+
+  Widget _buildAmount() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: AmountField(
+            controller: _amountController,
+            textInputAction: TextInputAction.done,
+            errorMaxLines: null,
+            validator: Validators.amount,
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        const SizedBox(width: AppSizes.iconGap),
+        Expanded(
+          child: CurrencyField(
+            label: 'Currency',
+            value: _currency,
+            codes: widget.appState.currenciesIncluding([_currency]),
+            onChanged: (code) => setState(() => _currency = code),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategories() {
+    return FormField<String>(
+      validator: Validators.category,
+      builder: (field) => CategoryChips(
+        selectedCategory: _category,
+        errorText: field.errorText,
+        onSelected: (value) {
+          field.didChange(value);
+          setState(() => _category = value);
+        },
+      ),
+    );
+  }
+
+  Widget _buildDate() {
+    return LabeledField(
+      label: 'Date',
+      child: TextFormField(
+        key: const ValueKey('Date'),
+        controller: _dateController,
+        readOnly: true,
+        decoration: const InputDecoration(
+          suffixIcon: DesignIcon(Icons.calendar_today_outlined),
+        ),
+        onTap: _chooseDate,
+        validator: (_) => Validators.date(_date),
+      ),
     );
   }
 }

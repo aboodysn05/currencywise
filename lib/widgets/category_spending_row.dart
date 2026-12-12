@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'design_icon.dart';
 
 import '../utils/constants.dart';
+import '../utils/currency_format.dart';
 
 class CategorySpendingRow extends StatelessWidget {
   const CategorySpendingRow({
@@ -52,8 +53,7 @@ class CategorySpendingRow extends StatelessWidget {
                       child: Text(
                         amount.toStringAsFixed(2),
                         textAlign: TextAlign.end,
-                        semanticsLabel:
-                            '${amount.toStringAsFixed(2)} $currency',
+                        semanticsLabel: formatMoney(amount, currency),
                         style: AppTextStyles.body.copyWith(
                           fontWeight: FontWeight.w600,
                         ),

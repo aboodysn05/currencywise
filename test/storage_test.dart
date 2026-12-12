@@ -64,9 +64,7 @@ void main() {
     expect(await storage.loadProfile(), isNull);
     expect(await storage.loadExpenses(), isNull);
     expect(await storage.loadRates(), isNull);
-    expect(await storage.saveProfile(profile), isTrue);
-    expect(await storage.saveExpenses([expense]), isTrue);
-    expect(await storage.saveRates(rates), isTrue);
+    expect(await storage.saveAll(profile, [expense], rates), isTrue);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(StorageService.dataKey), isNotNull);
     expect((await storage.loadProfile())!.toJson(), profile.toJson());
@@ -111,7 +109,7 @@ void main() {
     expect(await storage.loadProfile(), isNull);
     expect(await storage.loadExpenses(), isNull);
     expect(await storage.loadRates(), isNull);
-    await storage.saveExpenses([expense, expense]);
+    await storage.saveAll(profile, [expense, expense], rates);
     expect(await storage.loadExpenses(), isNull);
   });
 
@@ -144,7 +142,7 @@ void main() {
     'add, remove, restore, profile changes and ordered saves persist',
     () async {
       final storage = StorageService();
-      await storage.saveProfile(profile);
+      await storage.saveAll(profile, [], null);
       final state = await AppState.load(storage);
       state.addExpense(expense);
       await state.pendingSave;
@@ -175,7 +173,7 @@ void main() {
   );
 
   test('rates persist and remain older after an offline restart and failed refresh', () async {
-    await StorageService().saveProfile(profile);
+    await StorageService().saveAll(profile, [], null);
     final service = PendingRates();
     final state = await AppState.load(StorageService(), ratesService: service);
     final request = state.loadRates();

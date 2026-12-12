@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'design_icon.dart';
-
 import '../models/exchange_rates.dart';
 import '../state/app_state.dart';
 import '../utils/constants.dart';
+import '../utils/date_format.dart';
+import 'design_icon.dart';
 
 class RatesBanner extends StatelessWidget {
   const RatesBanner({
@@ -18,16 +18,6 @@ class RatesBanner extends StatelessWidget {
   final ExchangeRates? rates;
   final VoidCallback onRefresh;
 
-  String _updatedTime(BuildContext context, DateTime date) {
-    final localizations = MaterialLocalizations.of(context);
-    final now = DateTime.now();
-    final isToday =
-        date.year == now.year && date.month == now.month && date.day == now.day;
-    final day = isToday ? 'today' : localizations.formatMediumDate(date);
-    final time = localizations.formatTimeOfDay(TimeOfDay.fromDateTime(date));
-    return '$day, $time';
-  }
-
   @override
   Widget build(BuildContext context) {
     final loading = status == RatesStatus.loading;
@@ -39,7 +29,8 @@ class RatesBanner extends StatelessWidget {
       message = "Couldn't load rates. Check your connection.";
       if (rates != null) message += ' (using older rates)';
     } else if (!loading && rates != null) {
-      message = 'Rates updated ${_updatedTime(context, rates!.lastUpdated)}';
+      message =
+          'Rates updated ${formatRateUpdate(context, rates!.lastUpdated)}';
       if (status == RatesStatus.stale) message += ' (using older rates)';
     }
     return Container(
@@ -61,15 +52,7 @@ class RatesBanner extends StatelessWidget {
             const SizedBox(
               width: AppSizes.touchTarget,
               height: AppSizes.touchTarget,
-              child: Center(
-                child: SizedBox(
-                  width: AppSizes.spinner,
-                  height: AppSizes.spinner,
-                  child: CircularProgressIndicator(
-                    strokeWidth: AppSizes.spinnerStroke,
-                  ),
-                ),
-              ),
+              child: Center(child: RatesSpinner()),
             )
           else if (failed)
             TextButton(onPressed: onRefresh, child: const Text('Retry'))
@@ -82,6 +65,18 @@ class RatesBanner extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class RatesSpinner extends StatelessWidget {
+  const RatesSpinner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.square(
+      dimension: AppSizes.spinner,
+      child: CircularProgressIndicator(strokeWidth: AppSizes.spinnerStroke),
     );
   }
 }

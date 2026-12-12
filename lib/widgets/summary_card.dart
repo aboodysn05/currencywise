@@ -1,31 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../state/app_state.dart';
+import '../models/budget_summary.dart';
 import '../utils/constants.dart';
+import '../utils/currency_format.dart';
+import '../utils/date_format.dart';
 import 'budget_progress_bar.dart';
 
 class SummaryCard extends StatelessWidget {
-  const SummaryCard({
-    super.key,
-    required this.budget,
-    required this.spent,
-    required this.remaining,
-    required this.currency,
-    required this.percent,
-    required this.status,
-  });
+  const SummaryCard({super.key, required this.summary, required this.currency});
 
-  final double budget;
-  final double spent;
-  final double remaining;
+  final BudgetSummary summary;
   final String currency;
-  final double percent;
-  final BudgetStatus status;
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final month = '${monthNames[now.month - 1]} ${now.year}';
+    final month = formatMonth(summary.month);
     final labelStyle = AppTextStyles.label.copyWith(
       color: AppColors.primaryContainer,
     );
@@ -44,41 +33,46 @@ class SummaryCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSizes.space),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      budget.toStringAsFixed(2),
-                      style: AppTextStyles.budgetAmount,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSizes.space),
-                Text(
-                  currency,
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.primaryContainer,
-                  ),
-                ),
-              ],
-            ),
+            _buildBudgetAmount(),
             const SizedBox(height: AppSizes.space),
             Row(
               children: [
-                Expanded(child: _amountColumn('Spent', spent)),
+                Expanded(child: _amountColumn('Spent', summary.totalSpent)),
                 const SizedBox(width: AppSizes.padding),
-                Expanded(child: _amountColumn('Remaining', remaining)),
+                Expanded(child: _amountColumn('Remaining', summary.remaining)),
               ],
             ),
             const SizedBox(height: AppSizes.space),
-            BudgetProgressBar(percent: percent, status: status),
+            BudgetProgressBar(
+              percent: summary.percentSpent,
+              status: summary.status,
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildBudgetAmount() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              summary.budget.toStringAsFixed(2),
+              style: AppTextStyles.budgetAmount,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSizes.space),
+        Text(
+          currency,
+          style: AppTextStyles.body.copyWith(color: AppColors.primaryContainer),
+        ),
+      ],
     );
   }
 
@@ -94,7 +88,7 @@ class SummaryCard extends StatelessWidget {
         ),
         const SizedBox(height: AppSizes.smallGap),
         Text(
-          '${amount.toStringAsFixed(2)} $currency',
+          formatMoney(amount, currency),
           style: AppTextStyles.value.copyWith(color: AppColors.surface),
         ),
       ],

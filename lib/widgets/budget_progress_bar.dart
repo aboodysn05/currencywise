@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../state/app_state.dart';
+import '../models/budget_summary.dart';
 import '../utils/constants.dart';
 
 class BudgetProgressBar extends StatelessWidget {
@@ -15,13 +15,6 @@ class BudgetProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Lighter status text stays readable on the teal card.
-    Color labelColor = AppColors.onTrackText;
-    if (percent > 100) {
-      labelColor = AppColors.overBudgetText;
-    } else if (percent >= 75) {
-      labelColor = AppColors.nearLimitText;
-    }
     return Column(
       children: [
         TweenAnimationBuilder<double>(
@@ -52,7 +45,7 @@ class BudgetProgressBar extends StatelessWidget {
             Text(
               '●  ${status.label}',
               style: AppTextStyles.label.copyWith(
-                color: labelColor,
+                color: status.labelColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
