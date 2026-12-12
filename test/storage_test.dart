@@ -115,23 +115,28 @@ void main() {
     expect(await storage.loadExpenses(), isNull);
   });
 
-  test(
-    'first launch seeds once; clearExpenses stays empty after reload',
-    () async {
-      final state = await AppState.load(StorageService());
-      expect(state.expenses.length, 8);
-      state.clearExpenses();
-      await state.pendingSave;
-      state.dispose();
-      final restarted = await AppState.load(StorageService());
-      expect(restarted.expenses, isEmpty);
-      restarted.dispose();
-    },
-  );
-
-  test('seed option false starts empty', () async {
-    final state = await AppState.load(StorageService(), seedSamples: false);
+  test('first launch waits for setup without writing defaults', () async {
+    final storage = StorageService();
+    final state = await AppState.load(storage);
+    expect(state.hasProfile, isFalse);
     expect(state.expenses, isEmpty);
+    expect(await storage.loadProfile(), isNull);
+    expect(await storage.loadExpenses(), isNull);
+    state.dispose();
+  });
+
+  test('invalid profile cannot carry expenses into setup', () async {
+    final storage = StorageService();
+    await storage.saveAll(
+      const UserProfile(name: 'A', homeCurrency: 'JOD', monthlyBudget: 500),
+      [expense],
+      rates,
+    );
+    final state = await AppState.load(storage);
+    expect(state.hasProfile, isFalse);
+    expect(state.expenses, isEmpty);
+    expect(await state.completeSetup(profile), isTrue);
+    expect(await storage.loadExpenses(), isEmpty);
     state.dispose();
   });
 
@@ -139,7 +144,8 @@ void main() {
     'add, remove, restore, profile changes and ordered saves persist',
     () async {
       final storage = StorageService();
-      final state = await AppState.load(storage, seedSamples: false);
+      await storage.saveProfile(profile);
+      final state = await AppState.load(storage);
       state.addExpense(expense);
       await state.pendingSave;
       expect((await storage.loadExpenses())!.single.id, 'hotel');
@@ -169,6 +175,7 @@ void main() {
   );
 
   test('rates persist and remain older after an offline restart and failed refresh', () async {
+    await StorageService().saveProfile(profile);
     final service = PendingRates();
     final state = await AppState.load(StorageService(), ratesService: service);
     final request = state.loadRates();
@@ -192,7 +199,10 @@ void main() {
   });
 
   test('storage failure does not crash and exposes a warning', () async {
-    final state = AppState(storageService: FailedStorage());
+    final state = AppState(
+      storageService: FailedStorage(),
+      initialProfile: profile,
+    );
     state.clearExpenses();
     await state.pendingSave;
     expect(state.storageError, 'Changes could not be saved on this device.');

@@ -31,18 +31,15 @@ class AppState extends ChangeNotifier {
     UserProfile? initialProfile,
     List<Expense>? initialExpenses,
     ExchangeRates? initialRates,
-    bool seedSamples = seedSampleData,
   }) : _ratesService = ratesService ?? RatesService(),
        userProfile =
            initialProfile ??
            const UserProfile(
-             name: 'Abdullah',
+             name: '',
              homeCurrency: 'JOD',
-             monthlyBudget: 500,
+             monthlyBudget: 0,
            ),
-       expenses = List<Expense>.from(
-         initialExpenses ?? (seedSamples ? _sampleExpenses() : <Expense>[]),
-       ),
+       expenses = List<Expense>.from(initialExpenses ?? []),
        rates = initialRates,
        ratesStatus = initialRates == null
            ? RatesStatus.loading
@@ -51,26 +48,22 @@ class AppState extends ChangeNotifier {
   static Future<AppState> load(
     StorageService storage, {
     RatesService? ratesService,
-    bool seedSamples = seedSampleData,
   }) async {
-    final hasData = await storage.hasStoredData();
     final profile = await storage.loadProfile();
-    final savedExpenses = await storage.loadExpenses();
-    final savedRates = await storage.loadRates();
-    final state = AppState(
+    // Without a profile, saved amounts have no known home currency.
+    if (profile == null) {
+      return AppState(storageService: storage, ratesService: ratesService);
+    }
+    return AppState(
       storageService: storage,
       ratesService: ratesService,
       initialProfile: profile,
-      // A corrupt profile means the currency of saved totals is unknown.
-      initialExpenses: hasData
-          ? (profile == null ? [] : savedExpenses ?? [])
-          : null,
-      initialRates: savedRates,
-      seedSamples: !hasData && seedSamples,
+      initialExpenses: await storage.loadExpenses(),
+      initialRates: await storage.loadRates(),
     );
-    await state.save();
-    return state;
   }
+
+  bool get hasProfile => userProfile.name.isNotEmpty;
 
   final RatesService _ratesService;
   final StorageService? storageService;
@@ -83,10 +76,24 @@ class AppState extends ChangeNotifier {
 
   Future<void> get pendingSave => _pendingSave;
 
+  Future<bool> completeSetup(UserProfile profile) async {
+    if (hasProfile || storageService == null) return false;
+    // Only unlock the dashboard once the profile has been saved.
+    await _save(profile);
+    if (_disposed || storageError != null) return false;
+    userProfile = profile;
+    notifyListeners();
+    return true;
+  }
+
   Future<void> save() {
+    if (!hasProfile) return _pendingSave;
+    return _save(userProfile);
+  }
+
+  Future<void> _save(UserProfile savedProfile) {
     final storage = storageService;
     if (storage == null) return _pendingSave;
-    final savedProfile = userProfile;
     final savedExpenses = List<Expense>.from(expenses);
     final savedRates = rates;
     // Queue writes in order: a slow older save must not overwrite a deletion.
@@ -335,93 +342,5 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     super.dispose();
-  }
-
-  static List<Expense> _sampleExpenses() {
-    final now = DateTime.now();
-    // Use today's month so the demo stays useful throughout the year.
-    final date = DateTime(now.year, now.month, now.day);
-    return [
-      Expense(
-        id: '1',
-        title: 'Course books',
-        amount: 100,
-        currency: 'USD',
-        category: 'Education',
-        date: date,
-        rateUsed: 0.709,
-        convertedAmount: 70.90,
-      ),
-      Expense(
-        id: '2',
-        title: 'Tuition materials',
-        amount: 49.10,
-        currency: 'JOD',
-        category: 'Education',
-        date: date,
-        rateUsed: 1,
-        convertedAmount: 49.10,
-      ),
-      Expense(
-        id: '3',
-        title: 'Train tickets',
-        amount: 80,
-        currency: 'EUR',
-        category: 'Travel',
-        date: date,
-        rateUsed: 0.80,
-        convertedAmount: 64,
-      ),
-      Expense(
-        id: '4',
-        title: 'Taxi',
-        amount: 16,
-        currency: 'JOD',
-        category: 'Travel',
-        date: date,
-        rateUsed: 1,
-        convertedAmount: 16,
-      ),
-      Expense(
-        id: '5',
-        title: 'Clothes',
-        amount: 60,
-        currency: 'GBP',
-        category: 'Shopping',
-        date: date,
-        rateUsed: 0.90,
-        convertedAmount: 54,
-      ),
-      Expense(
-        id: '6',
-        title: 'Groceries',
-        amount: 200,
-        currency: 'SAR',
-        category: 'Food',
-        date: date,
-        rateUsed: 0.189,
-        convertedAmount: 37.80,
-      ),
-      Expense(
-        id: '7',
-        title: 'Lunch',
-        amount: 21,
-        currency: 'JOD',
-        category: 'Food',
-        date: date,
-        rateUsed: 1,
-        convertedAmount: 21,
-      ),
-      Expense(
-        id: '8',
-        title: 'Electricity and internet',
-        amount: 100,
-        currency: 'JOD',
-        category: 'Bills',
-        date: date,
-        rateUsed: 1,
-        convertedAmount: 100,
-      ),
-    ];
   }
 }

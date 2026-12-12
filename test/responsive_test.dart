@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:currencywise/main.dart';
-import 'package:currencywise/state/app_state.dart';
 import 'package:currencywise/services/rates_service.dart';
 import 'package:currencywise/models/exchange_rates.dart';
+
+import 'sample_state.dart';
 
 class LayoutRates extends RatesService {
   @override
@@ -24,7 +25,7 @@ void main() {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          final state = AppState(ratesService: LayoutRates());
+          final state = sampleState(ratesService: LayoutRates());
           await tester.pumpWidget(
             MediaQuery(
               data: MediaQueryData(

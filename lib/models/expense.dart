@@ -12,6 +12,7 @@ class Expense {
     required this.convertedAmount,
   });
 
+  //All fields are final, so an Expense object cannot be changed after creation.
   final String id;
   final String title;
   final double amount;
@@ -20,6 +21,8 @@ class Expense {
   final DateTime date;
   final double rateUsed;
   final double convertedAmount;
+
+  //This map can be saved using shared_preferences or sent to a server.
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -31,6 +34,8 @@ class Expense {
     'rateUsed': rateUsed,
     'convertedAmount': convertedAmount,
   };
+
+  //This factory constructor creates an Expense object from a JSON map, validating each field.
 
   factory Expense.fromJson(Map<String, dynamic> json) {
     final date = DateTime.tryParse(jsonText(json, 'date'));

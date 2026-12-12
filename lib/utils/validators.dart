@@ -1,3 +1,7 @@
+//This file contains validation functions for various input fields in the application, 
+//such as name, budget, title, amount, currency, category, and date. 
+//Each function checks the validity of the input and returns an error message 
+//if the input is invalid or null if it is valid.
 class Validators {
   static String? name(String? value) {
     final text = value?.trim() ?? '';

@@ -1,13 +1,16 @@
+//This File stores exchange rates data returned from the API and provides methods to convert to and from JSON.
 class ExchangeRates {
   const ExchangeRates({
-    required this.baseCode,
-    required this.rates,
-    required this.lastUpdated,
+    required this.baseCode, //The base currency code for the exchange rates, e.g., "USD".
+    required this.rates, //A map of currency codes to their exchange rates relative to the base currency.
+    required this.lastUpdated, //The date and time when the exchange rates were last updated, stored as a DateTime object.
   });
 
   final String baseCode;
   final Map<String, double> rates;
   final DateTime lastUpdated;
+
+  //This converts the API JSON response into an ExchangeRates object.
 
   factory ExchangeRates.fromJson(Map<String, dynamic> json) {
     final base = json['base_code'];
@@ -24,7 +27,7 @@ class ExchangeRates {
       throw const FormatException('Invalid exchange rates JSON.');
     }
 
-    final rates = <String, double>{};
+    final rates = <String, double>{}; //This creates an empty map that will contain String keys and double values.
     for (final entry in values.entries) {
       final value = entry.value;
       if (value is! num || !value.isFinite || value <= 0) {
@@ -47,6 +50,8 @@ class ExchangeRates {
     }
     return ExchangeRates(baseCode: base, rates: rates, lastUpdated: updated);
   }
+
+  //This converts the ExchangeRates object back into a JSON map:
 
   Map<String, dynamic> toJson() => {
     'result': 'success', 'base_code': baseCode, 'rates': rates,

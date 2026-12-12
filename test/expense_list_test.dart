@@ -8,6 +8,8 @@ import 'package:currencywise/widgets/expense_tile.dart';
 import 'package:currencywise/widgets/category_filter_chips.dart';
 import 'package:currencywise/models/exchange_rates.dart';
 
+import 'sample_state.dart';
+
 Widget listApp(AppState state) {
   return MaterialApp(
     home: ExpenseListScreen(appState: state),
@@ -22,7 +24,7 @@ void main() {
   testWidgets('filter, open details, cancel deletion, then delete and Undo', (
     tester,
   ) async {
-    final state = AppState();
+    final state = sampleState();
     addTearDown(state.dispose);
     await tester.pumpWidget(listApp(state));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Food'));
@@ -55,7 +57,7 @@ void main() {
   testWidgets('swipe deletes and Undo restores original position', (
     tester,
   ) async {
-    final state = AppState();
+    final state = sampleState();
     addTearDown(state.dispose);
     final before = state.expenses.toList();
     await tester.pumpWidget(listApp(state));
@@ -69,7 +71,7 @@ void main() {
   });
 
   testWidgets('empty filtered list can open Add Expense', (tester) async {
-    final state = AppState();
+    final state = sampleState();
     state.rates = ExchangeRates(
       baseCode: 'JOD',
       rates: {'JOD': 1},
@@ -92,7 +94,7 @@ void main() {
   });
 
   testWidgets('saved expense appears at the top of the list', (tester) async {
-    final state = AppState();
+    final state = sampleState();
     state.rates = ExchangeRates(
       baseCode: 'JOD',
       rates: {'JOD': 1},

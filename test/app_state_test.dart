@@ -5,9 +5,11 @@ import 'package:currencywise/models/user_profile.dart';
 import 'package:currencywise/state/app_state.dart';
 import 'package:currencywise/utils/date_format.dart';
 
+import 'sample_state.dart';
+
 void main() {
   late AppState state;
-  setUp(() => state = AppState());
+  setUp(() => state = sampleState());
   tearDown(() => state.dispose());
 
   test('remove and restore preserve the original index and notify', () {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/converter_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/setup_screen.dart';
 import 'screens/about_screen.dart';
 import 'screens/add_expense_screen.dart';
 import 'screens/expense_list_screen.dart';
@@ -12,9 +13,9 @@ import 'services/storage_service.dart';
 import 'utils/constants.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final state = await AppState.load(StorageService());
-  runApp(CurrencyWiseApp(appState: state));
+  WidgetsFlutterBinding.ensureInitialized(); // This initializes Flutter's widget system before asynchronous work begins.
+  final state = await AppState.load(StorageService()); // Load the application state from storage using the StorageService.
+  runApp(CurrencyWiseApp(appState: state)); // Run the CurrencyWiseApp widget, passing the loaded application state to it.
 }
 
 class CurrencyWiseApp extends StatefulWidget {
@@ -36,6 +37,8 @@ class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
 
   @override
   Widget build(BuildContext context) {
+    Widget buildSetup(BuildContext context) => SetupScreen(appState: appState);
+
     return MaterialApp(
       title: 'CurrencyWise',
       builder: (context, child) => ListenableBuilder(
@@ -154,8 +157,18 @@ class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
           ),
         ),
       ),
-      initialRoute: '/',
+      initialRoute: appState.hasProfile ? '/' : '/setup',
+      // Flutter would otherwise put the dashboard underneath /setup.
+      onGenerateInitialRoutes: appState.hasProfile
+          ? null
+          : (_) => [
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/setup'),
+                builder: buildSetup,
+              ),
+            ],
       routes: {
+        '/setup': buildSetup,
         '/': (context) => DashboardScreen(appState: appState),
         '/converter': (context) => ConverterScreen(appState: appState),
         '/settings': (context) => SettingsScreen(appState: appState),

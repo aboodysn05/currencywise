@@ -7,6 +7,8 @@ import 'package:currencywise/services/rates_service.dart';
 import 'package:currencywise/state/app_state.dart';
 import 'package:currencywise/utils/constants.dart';
 
+import 'sample_state.dart';
+
 class TestRatesService extends RatesService {
   bool fail = false;
 
@@ -49,7 +51,7 @@ void main() {
   testWidgets('FAB saves Hotel and updates Dashboard totals and progress', (
     tester,
   ) async {
-    final state = AppState(ratesService: TestRatesService());
+    final state = sampleState(ratesService: TestRatesService());
     addTearDown(state.dispose);
     await tester.pumpWidget(testApp(state));
     await tester.pumpAndSettle();
@@ -74,7 +76,7 @@ void main() {
   testWidgets('drawer opens form; Cancel and back do not add expenses', (
     tester,
   ) async {
-    final state = AppState(ratesService: TestRatesService());
+    final state = sampleState(ratesService: TestRatesService());
     addTearDown(state.dispose);
     await tester.pumpWidget(testApp(state));
     await tester.pumpAndSettle();
@@ -95,7 +97,7 @@ void main() {
   });
 
   testWidgets('invalid form stays open with inline errors', (tester) async {
-    final state = AppState(ratesService: TestRatesService());
+    final state = sampleState(ratesService: TestRatesService());
     addTearDown(state.dispose);
     await tester.pumpWidget(testApp(state));
     await tester.pumpAndSettle();
@@ -118,7 +120,7 @@ void main() {
     'no rates disables saving; Retry enables it; old rates still work',
     (tester) async {
       final service = TestRatesService()..fail = true;
-      final state = AppState(ratesService: service);
+      final state = sampleState(ratesService: service);
       addTearDown(state.dispose);
       await tester.pumpWidget(
         MaterialApp(home: AddExpenseScreen(appState: state)),
@@ -154,7 +156,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.viewInsets = FakeViewPadding(bottom: 280);
     addTearDown(tester.view.reset);
-    final state = AppState(ratesService: TestRatesService());
+    final state = sampleState(ratesService: TestRatesService());
     addTearDown(state.dispose);
     await tester.pumpWidget(testApp(state));
     await tester.pumpAndSettle();
@@ -168,7 +170,7 @@ void main() {
   test(
     'currency list falls back, then puts available main currencies first',
     () async {
-      final state = AppState(ratesService: TestRatesService());
+      final state = sampleState(ratesService: TestRatesService());
       addTearDown(state.dispose);
       expect(state.currencies, currencyCodes);
       await state.loadRates();

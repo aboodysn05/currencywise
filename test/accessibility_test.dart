@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:currencywise/main.dart';
-import 'package:currencywise/state/app_state.dart';
 import 'package:currencywise/models/exchange_rates.dart';
 import 'package:currencywise/services/rates_service.dart';
 import 'package:currencywise/utils/constants.dart';
+
+import 'sample_state.dart';
 
 class AccessibleRates extends RatesService {
   @override
@@ -64,7 +65,7 @@ void main() {
     tester.view.physicalSize = const Size(412, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final state = AppState(ratesService: AccessibleRates());
+    final state = sampleState(ratesService: AccessibleRates());
     await tester.pumpWidget(CurrencyWiseApp(appState: state));
     await tester.pumpAndSettle();
     expect(

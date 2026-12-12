@@ -58,7 +58,7 @@ void main() {
     );
   });
   test('adding an expense cannot overflow the total', () {
-    final state = AppState(seedSamples: false);
+    final state = AppState();
     addTearDown(state.dispose);
     Expense large(String id) => Expense(
       id: id,

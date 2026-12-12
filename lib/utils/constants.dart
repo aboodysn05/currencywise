@@ -146,8 +146,6 @@ const drawerRoutes = {
   'About': '/about',
 };
 
-const seedSampleData = true;
-
 final designIconAssets = <IconData, String>{
   Icons.menu: 'assets/icons/menu.png',
   Icons.refresh: 'assets/icons/refresh.png',

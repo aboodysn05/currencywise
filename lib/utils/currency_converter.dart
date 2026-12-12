@@ -1,8 +1,8 @@
 double convert(
-  double amount,
-  String from,
-  String to,
-  Map<String, double> rates,
+  double amount, //The amount to convert
+  String from, //The currency code of the source currency
+  String to, //The currency code of the target currency
+  Map<String, double> rates, //A map of currency codes to their exchange rates relative to the base currency
 ) {
   final fromRate = rates[from];
   final toRate = rates[to];

@@ -63,7 +63,7 @@ The saved original amount and currency are kept so a later home-currency change 
 
 The app uses `shared_preferences` to save a JSON snapshot containing the profile, expense list, and cached rates. Saving the profile and expenses together keeps the converted amounts associated with the correct home currency. Writes run in order.
 
-On the first launch, `seedSampleData` in `lib/utils/constants.dart` controls whether sample expenses are created. It is currently `true`. Subsequent launches load saved data, including an empty list after clearing expenses. Missing or corrupt stored data falls back to safe defaults. If the profile is corrupt, saved expense totals are discarded because their home currency is unknown.
+First launch asks for a name and monthly budget in JOD. Setup starts with an empty expense list. A valid saved profile opens the dashboard directly. If the profile is missing or invalid, setup is required again because the currency of saved totals is unknown.
 
 This is simple local storage, not an encrypted database or backup system. If a write fails, the app displays a warning. Clearing browser storage or uninstalling the app can remove saved data.
 

@@ -11,6 +11,8 @@ import 'package:currencywise/screens/expense_list_screen.dart';
 import 'package:currencywise/services/rates_service.dart';
 import 'package:currencywise/state/app_state.dart';
 
+import 'sample_state.dart';
+
 class ScreenRatesService extends RatesService {
   bool fail = false;
   Completer<ExchangeRates>? pending;
@@ -45,7 +47,7 @@ void main() {
     tester,
   ) async {
     final service = ScreenRatesService();
-    final state = AppState(ratesService: service);
+    final state = sampleState(ratesService: service);
     await state.loadRates();
     addTearDown(state.dispose);
     await tester.pumpWidget(screens(state, '/converter'));
@@ -68,7 +70,7 @@ void main() {
     tester,
   ) async {
     final service = ScreenRatesService()..pending = Completer<ExchangeRates>();
-    final state = AppState(ratesService: service);
+    final state = sampleState(ratesService: service);
     addTearDown(state.dispose);
     await tester.pumpWidget(
       MaterialApp(home: ConverterScreen(appState: state)),
@@ -96,7 +98,7 @@ void main() {
   testWidgets('saving budget and name updates Dashboard and drawer', (
     tester,
   ) async {
-    final state = AppState(ratesService: ScreenRatesService());
+    final state = sampleState(ratesService: ScreenRatesService());
     addTearDown(state.dispose);
     await tester.pumpWidget(screens(state, '/settings'));
     await tester.pumpAndSettle();
@@ -119,7 +121,7 @@ void main() {
   testWidgets('home currency changes amounts shown in the expense list', (
     tester,
   ) async {
-    final state = AppState(ratesService: ScreenRatesService());
+    final state = sampleState(ratesService: ScreenRatesService());
     addTearDown(state.dispose);
     await tester.pumpWidget(screens(state, '/settings'));
     await tester.pumpAndSettle();
@@ -150,7 +152,7 @@ void main() {
     tester,
   ) async {
     final service = ScreenRatesService()..fail = true;
-    final state = AppState(ratesService: service);
+    final state = sampleState(ratesService: service);
     addTearDown(state.dispose);
     await tester.pumpWidget(screens(state, '/settings'));
     await tester.pumpAndSettle();
@@ -176,7 +178,7 @@ void main() {
   testWidgets('clear requires confirmation and empties all expenses', (
     tester,
   ) async {
-    final state = AppState(ratesService: ScreenRatesService());
+    final state = sampleState(ratesService: ScreenRatesService());
     addTearDown(state.dispose);
     await tester.pumpWidget(screens(state, '/settings'));
     await tester.pumpAndSettle();
@@ -198,7 +200,7 @@ void main() {
   testWidgets(
     'remaining drawer destinations work and current item is not stacked',
     (tester) async {
-      final state = AppState(ratesService: ScreenRatesService());
+      final state = sampleState(ratesService: ScreenRatesService());
       addTearDown(state.dispose);
       await tester.pumpWidget(screens(state, '/'));
       await tester.pumpAndSettle();

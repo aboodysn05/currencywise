@@ -7,9 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:currencywise/main.dart';
 import 'package:currencywise/utils/constants.dart';
-import 'package:currencywise/state/app_state.dart';
 import 'package:currencywise/services/rates_service.dart';
 import 'package:currencywise/models/exchange_rates.dart';
+
+import 'sample_state.dart';
 
 class PreviewRates extends RatesService {
   @override
@@ -33,7 +34,7 @@ void main() {
     await icons.load();
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
-    final state = AppState(ratesService: PreviewRates());
+    final state = sampleState(ratesService: PreviewRates());
     final key = GlobalKey();
     await tester.pumpWidget(
       RepaintBoundary(

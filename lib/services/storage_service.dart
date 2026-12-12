@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/validators.dart';
 import '../models/expense.dart';
 import '../models/user_profile.dart';
 import '../models/exchange_rates.dart';
@@ -22,20 +23,14 @@ class StorageService {
     }
   }
 
-  Future<bool> hasStoredData() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.containsKey(dataKey);
-    } catch (_) {
-      // If storage is inaccessible, do not assume this is a first launch.
-      return true;
-    }
-  }
-
   Future<UserProfile?> loadProfile() async {
     try {
       final data = await _read();
-      return UserProfile.fromJson(data!['profile'] as Map<String, dynamic>);
+      final profile = UserProfile.fromJson(
+        data!['profile'] as Map<String, dynamic>,
+      );
+      if (Validators.name(profile.name) != null) return null;
+      return profile;
     } catch (_) {
       return null;
     }

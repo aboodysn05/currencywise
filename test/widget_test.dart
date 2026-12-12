@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:currencywise/models/exchange_rates.dart';
 import 'package:currencywise/screens/dashboard_screen.dart';
 import 'package:currencywise/services/rates_service.dart';
-import 'package:currencywise/state/app_state.dart';
+
+import 'sample_state.dart';
 
 class FakeRatesService extends RatesService {
   bool fail = false;
@@ -22,7 +23,7 @@ class FakeRatesService extends RatesService {
 void main() {
   testWidgets('Dashboard shows greeting, totals and drawer', (tester) async {
     final service = FakeRatesService();
-    final state = AppState(ratesService: service);
+    final state = sampleState(ratesService: service);
     addTearDown(state.dispose);
     await tester.pumpWidget(
       MaterialApp(home: DashboardScreen(appState: state)),
@@ -54,7 +55,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final state = AppState(ratesService: FakeRatesService());
+    final state = sampleState(ratesService: FakeRatesService());
     addTearDown(state.dispose);
     await tester.pumpWidget(
       MaterialApp(home: DashboardScreen(appState: state)),
