@@ -62,6 +62,7 @@ class AppSizes {
   static const maxContentWidth = 1100.0;
 }
 
+const dashboardEntranceDuration = Duration(seconds: 1);
 const progressDuration = Duration(milliseconds: 800);
 const ratesTimeout = Duration(seconds: 10);
 const currencyCodes = ['JOD', 'USD', 'EUR', 'GBP', 'TRY', 'SAR', 'AED'];

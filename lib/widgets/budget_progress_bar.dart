@@ -15,11 +15,12 @@ class BudgetProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safePercent = percent.isFinite && percent >= 0 ? percent : 0.0;
+    final progress = (safePercent / 100).clamp(0.0, 1.0);
     return Column(
       children: [
         TweenAnimationBuilder<double>(
-          key: ValueKey(percent),
-          tween: Tween(begin: 0, end: (percent / 100).clamp(0.0, 1.0)),
+          tween: Tween(begin: 0, end: progress),
           duration: progressDuration,
           builder: (context, value, child) {
             return LinearProgressIndicator(
@@ -29,7 +30,7 @@ class BudgetProgressBar extends StatelessWidget {
               color: status.color,
               backgroundColor: AppColors.budgetTrack,
               semanticsLabel:
-                  'Budget ${percent.toStringAsFixed(0)} percent spent, ${status.label.toLowerCase()}',
+                  'Budget ${safePercent.toStringAsFixed(0)} percent spent, ${status.label.toLowerCase()}',
             );
           },
         ),
@@ -38,7 +39,7 @@ class BudgetProgressBar extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                '${percent.toStringAsFixed(1)}% of budget',
+                '${safePercent.toStringAsFixed(1)}% of budget',
                 style: AppTextStyles.label.copyWith(color: AppColors.surface),
               ),
             ),

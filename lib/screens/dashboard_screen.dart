@@ -18,14 +18,33 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final CurvedAnimation _cardOpacity;
+
   @override
   void initState() {
     super.initState();
+    // Start once per screen so rate updates do not replay the entrance.
+    _controller = AnimationController(
+      vsync: this,
+      duration: dashboardEntranceDuration,
+    );
+    _cardOpacity = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _controller.forward();
+
     // A replaced screen may still be listening during this route's first build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.appState.loadRates();
     });
+  }
+
+  @override
+  void dispose() {
+    _cardOpacity.dispose();
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -66,7 +85,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(height: AppSizes.padding),
-              _buildCards(budget, width),
+              FadeTransition(
+                key: const ValueKey('dashboardCards'),
+                opacity: _cardOpacity,
+                child: _buildCards(budget, width),
+              ),
               // Leave room to scroll the last row above the add button.
               const SizedBox(
                 height: AppSizes.touchTarget + AppSizes.sectionGap,
