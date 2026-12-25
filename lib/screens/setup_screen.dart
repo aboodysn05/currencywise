@@ -15,10 +15,12 @@ class SetupScreen extends StatefulWidget {
 }
 
 class _SetupScreenState extends State<SetupScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _budget = TextEditingController();
-  bool _saving = false;
+  final _formKey = GlobalKey<FormState>(); //A form key identifies the Form and lets the code call validate() on it.
+  final _name = TextEditingController(); //Stores the entered name.
+  final _budget = TextEditingController(); //Stores the entered monthly budget.
+  bool _saving = false; //Tracks whether saving is currently in progress.
+
+  //It disposes both text controllers to prevent resource leaks. super.dispose() performs cleanup for the parent state class.
 
   @override
   void dispose() {
@@ -82,7 +84,7 @@ class _SetupScreenState extends State<SetupScreen> {
           const SizedBox(height: AppSizes.sectionGap),
           TextFormField(
             controller: _name,
-            enabled: !_saving,
+            enabled: !_saving, //disables the field while saving.
             decoration: const InputDecoration(labelText: 'Name'),
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
@@ -101,8 +103,8 @@ class _SetupScreenState extends State<SetupScreen> {
           ),
           const SizedBox(height: AppSizes.sectionGap),
           FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Saving…' : 'Get Started'),
+            onPressed: _saving ? null : _save, //onPressed is null while saving, which disables the button, otherwise it calls the _save method.
+            child: Text(_saving ? 'Saving…' : 'Get Started'), //The button text changes based on whether saving is in progress.
           ),
         ],
       ),

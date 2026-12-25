@@ -10,6 +10,9 @@ import '../utils/validators.dart';
 class StorageService {
   static const dataKey = 'currencywise_data';
 
+  //This private helper reads the JSON string from shared preferences and decodes it into a Map<String, dynamic>. 
+  //If the data is missing or invalid, it returns null.
+
   Future<Map<String, dynamic>?> _read() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -23,6 +26,9 @@ class StorageService {
     }
   }
 
+  //Attempts to load the profile. It returns a UserProfile if successful, 
+  //or null if it’s missing or invalid.
+
   Future<UserProfile?> loadProfile() async {
     try {
       final data = await _read();
@@ -35,6 +41,8 @@ class StorageService {
       return null;
     }
   }
+
+  //Attempts to load the saved expense list. It returns a list on success, or null if the data is missing or invalid.
 
   Future<List<Expense>?> loadExpenses() async {
     try {
@@ -57,6 +65,8 @@ class StorageService {
       return null;
     }
   }
+
+  //Attempts to load the saved exchange rates. It returns an ExchangeRates object or null.
 
   Future<ExchangeRates?> loadRates() async {
     try {

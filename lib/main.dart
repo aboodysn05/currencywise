@@ -14,8 +14,8 @@ import 'utils/app_theme.dart';
 import 'utils/constants.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final state = await AppState.load(StorageService());
+  WidgetsFlutterBinding.ensureInitialized(); //connects Dart to Flutter's engine, Without this line, calling storage before runApp can crash
+  final state = await AppState.load(StorageService()); //creates the object that reads and writes the device storage
   runApp(CurrencyWiseApp(appState: state));
 }
 
@@ -28,7 +28,7 @@ class CurrencyWiseApp extends StatefulWidget {
 }
 
 class _CurrencyWiseAppState extends State<CurrencyWiseApp> {
-  AppState get appState => widget.appState;
+  AppState get appState => widget.appState; //This getter is a shortcut so you can write appState instead of widget.appState everywhere
 
   @override
   void dispose() {

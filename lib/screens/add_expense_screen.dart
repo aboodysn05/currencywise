@@ -24,12 +24,12 @@ class AddExpenseScreen extends StatefulWidget {
 
 class _AddExpenseScreenState extends State<AddExpenseScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _amountController = TextEditingController();
-  final _dateController = TextEditingController();
-  late String _currency;
-  String? _category;
-  DateTime _date = DateTime.now();
+  final _titleController = TextEditingController(); //Expense title controller
+  final _amountController = TextEditingController(); //Expense amount controller
+  final _dateController = TextEditingController(); //Expense date controller
+  late String _currency; //Expense currency controller, starts with the user's home currency
+  String? _category; //Expense category controller, starts with null (no category selected)
+  DateTime _date = DateTime.now(); //Expense date controller, starts with the current date
 
   @override
   void initState() {
@@ -38,11 +38,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     _dateController.text = formatDate(_date);
     // Wait until the route is built before notifying the Dashboard underneath.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      //If the screen is still mounted and exchange rates are not loaded, it requests them.
       if (mounted && widget.appState.rates == null) {
         widget.appState.loadRates();
       }
     });
   }
+
+  //Disposes the text controllers when the screen is removed, releasing their resources.
 
   @override
   void dispose() {
@@ -52,6 +55,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     super.dispose();
   }
 
+  //This method opens Flutter’s date picker.
+
   Future<void> _chooseDate() async {
     final selected = await showDatePicker(
       context: context,
@@ -59,7 +64,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
     );
-    if (selected == null || !mounted) return;
+    if (selected == null || !mounted) return; //Stops if the user cancels or the screen has been closed.
     setState(() {
       _date = selected;
       _dateController.text = formatDate(selected);
@@ -72,7 +77,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       Validators.expenseAmount(_amountController.text),
       _currency,
       state.userProfile.homeCurrency,
-      state.rates?.rates,
+      state.rates?.rates, //returns null if rates have not been loaded.
     );
   }
 

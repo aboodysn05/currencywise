@@ -21,7 +21,7 @@ class ExpenseListScreen extends StatefulWidget {
 }
 
 class _ExpenseListScreenState extends State<ExpenseListScreen> {
-  String? _selectedCategory;
+  String? _selectedCategory; //Stores the active category filter. (Null means no filter is applied. Represents all categories.)
 
   void _deleteExpense(String id) {
     final state = widget.appState;

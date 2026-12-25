@@ -21,12 +21,15 @@ class BudgetSummary {
     required this.budget,
     required this.totalSpent,
     required this.spentByCategory,
-  });
+  }); //._ is a private constructor to prevent direct instantiation.
 
   final DateTime month;
   final double budget;
   final double totalSpent;
   final Map<String, double> spentByCategory;
+
+  //This factory constructor calculates and returns a BudgetSummary. 
+  //It takes the target month, budget amount, and expenses to examine.
 
   factory BudgetSummary.forMonth(
     DateTime month,

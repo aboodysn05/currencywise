@@ -8,8 +8,8 @@ import '../utils/constants.dart';
 
 class RatesService {
   RatesService({this.client, this.timeout = ratesTimeout});
-  final http.Client? client;
-  final Duration timeout;
+  final http.Client? client; //client may be supplied by the caller. The ? means it can be null.
+  final Duration timeout; //timeout controls how long a request may take. If the caller doesn’t supply it, the service uses ratesTimeout.
 
   Future<ExchangeRates> fetchRates(String base) async {
     final uri = Uri.https('open.er-api.com', '/v6/latest/$base');
@@ -27,6 +27,8 @@ class RatesService {
       throw Exception('The exchange rates service returned invalid JSON.');
     }
   }
+
+  //This private helper performs the HTTP GET request and returns its response.
 
   Future<http.Response> _request(Uri uri) async {
     final requestClient = client ?? http.Client();

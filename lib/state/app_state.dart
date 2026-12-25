@@ -9,7 +9,7 @@ import '../services/storage_service.dart';
 import '../utils/constants.dart';
 import '../utils/currency_converter.dart';
 
-export '../models/budget_summary.dart' show BudgetStatus;
+export '../models/budget_summary.dart' show BudgetStatus; //The show keyword limits the export to BudgetStatus; other declarations in that model file are not exposed through app_state.dart
 
 enum RatesStatus { loading, success, error, stale }
 
@@ -20,14 +20,18 @@ class RemovedExpense {
   final int index;
 }
 
+//ChangeNotifier is a class provided by Flutter that allows you to notify listeners when the state of an object changes. 
+//In this case, AppState extends ChangeNotifier, which means it can notify its listeners when the state of the application changes, 
+//such as when expenses are added or removed, or when the user profile is updated.
+
 class AppState extends ChangeNotifier {
   AppState({
-    RatesService? ratesService,
-    this.storageService,
-    UserProfile? initialProfile,
-    List<Expense>? initialExpenses,
-    ExchangeRates? initialRates,
-  }) : _ratesService = ratesService ?? RatesService(),
+    RatesService? ratesService, //allow value to be null, if null, a new instance of RatesService will be created
+    this.storageService, //stores the constuctor parameter in the storageService property of the AppState class (field)
+    UserProfile? initialProfile, //allow value to be null, if null, a new instance of UserProfile will be created
+    List<Expense>? initialExpenses, //allow value to be null, if null, a new empty list of Expense will be created
+    ExchangeRates? initialRates, //allow value to be null, if null, the rates property will be set to null and ratesStatus will be set to RatesStatus.loading
+  }) : _ratesService = ratesService ?? RatesService(), //use the value on the right if ratesService is null, otherwise use the value on the left
        userProfile =
            initialProfile ??
            const UserProfile(name: '', homeCurrency: 'JOD', monthlyBudget: 0),
@@ -65,6 +69,8 @@ class AppState extends ChangeNotifier {
   bool _disposed = false;
   String? storageError;
   Future<void> _pendingSave = Future<void>.value();
+
+  //A getter is a property-like method that allows you to access the value of a private field or perform some computation before returning a value.
 
   bool get hasProfile => userProfile.name.isNotEmpty;
   bool get canChangeHomeCurrency => rates != null;

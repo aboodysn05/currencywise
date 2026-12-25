@@ -18,27 +18,32 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
+//lets this state object provide a ticker for one animation controller. A ticker drives animation updates over time.
+
 class _DashboardScreenState extends State<DashboardScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final CurvedAnimation _cardOpacity;
+  late final AnimationController _controller; //controller that manages the animation's state and timing
+  late final CurvedAnimation _cardOpacity; //maps the progress onto an opacity animation with a curve for smooth transitions
 
   @override
   void initState() {
     super.initState();
     // Start once per screen so rate updates do not replay the entrance.
     _controller = AnimationController(
-      vsync: this,
-      duration: dashboardEntranceDuration,
+      vsync: this, //uses the current state object as the ticker provider for animation updates
+      duration: dashboardEntranceDuration, //constant that defines how long the entrance animation should take
     );
     _cardOpacity = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _controller.forward();
+    _controller.forward(); //starts the controller moving from its beginning to its end.
 
     // A replaced screen may still be listening during this route's first build.
+    //_ means the callback’s timestamp argument isn’t used.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.appState.loadRates();
     });
   }
+
+  //Flutter calls dispose() when this screen is permanently removed.
 
   @override
   void dispose() {
